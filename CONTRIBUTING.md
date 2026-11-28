@@ -67,7 +67,7 @@ npm run dev
 ### Setup Supabase
 
 1. Buat project baru di [supabase.com](https://supabase.com)
-2. Jalankan SQL dari `supabase_schema.sql` di SQL Editor
+2. Jalankan SQL dari `supabase/migrations/supabase_schema.sql` di SQL Editor
 3. Copy URL dan Anon Key ke file `.env`
 
 ---

@@ -197,7 +197,7 @@ const { data, error } = await supabase
 
 ## 📁 File Terkait
 
-- `supabase_schema.sql` - Schema utama
-- `supabase_seed.sql` - Data contoh
-- `supabase_seed_refocused.sql` - Data contoh minimal
-- `supabase_seed_changelog.sql` - Data changelog
+- `supabase/migrations/supabase_schema.sql` - Schema utama
+- `supabase/seed/supabase_seed.sql` - Data contoh
+- `supabase/seed/supabase_seed_refocused.sql` - Data contoh minimal
+- `supabase/seed/supabase_seed_changelog.sql` - Data changelog

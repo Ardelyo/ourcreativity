@@ -41,7 +41,6 @@
 
 # Database
 /supabase/ @Ardelyo
-/supabase_*.sql @Ardelyo
 
 # Configuration
 /.env.example @Ardelyo

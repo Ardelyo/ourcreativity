@@ -1,5 +1,6 @@
 import imageCompression from 'browser-image-compression';
 
+import { logger } from "./logger";
 interface CompressionOptions {
     maxSizeMB?: number;
     maxWidthOrHeight?: number;
@@ -21,7 +22,7 @@ export const compressImage = async (
     };
 
     try {
-        console.log('[Compression] Original file:', {
+        logger.log('[Compression] Original file:', {
             name: file.name,
             size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
             type: file.type,
@@ -32,7 +33,7 @@ export const compressImage = async (
         // Convert to WebP if not already
         const webpFile = await convertToWebP(compressedFile, defaultOptions.quality);
 
-        console.log('[Compression] Compressed file:', {
+        logger.log('[Compression] Compressed file:', {
             name: webpFile.name,
             size: `${(webpFile.size / 1024 / 1024).toFixed(2)} MB`,
             reduction: `${(((file.size - webpFile.size) / file.size) * 100).toFixed(1)}%`,
@@ -40,7 +41,7 @@ export const compressImage = async (
 
         return webpFile;
     } catch (error) {
-        console.error('[Compression] Error:', error);
+        logger.error('[Compression] Error:', error);
         throw error;
     }
 };

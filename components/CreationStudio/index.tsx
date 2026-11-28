@@ -11,6 +11,7 @@ import { SlideBuilder } from './carousel/SlideBuilder';
 import { supabase } from '../../lib/supabase';
 
 // Re-using the props interface
+import { logger } from "../../lib/logger";
 interface Props {
     isOpen: boolean;
     onClose: () => void;
@@ -213,7 +214,7 @@ export const CreationStudio: React.FC<Props> = ({ isOpen, onClose, onPublish }) 
             }, 500);
 
         } catch (error: any) {
-            console.error('Error during upload:', error);
+            logger.error('Error during upload:', error);
             alert('Gagal mengunggah media: ' + error.message);
         } finally {
             setIsPublishing(false);

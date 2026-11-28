@@ -1,3 +1,4 @@
+import { logger } from "../lib/logger";
 import { safeHttpUrl } from '../lib/safe-url';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -94,14 +95,14 @@ export const Settings = () => {
                 });
 
             if (uploadError) {
-                console.error('DEBUG [uploadAvatar]: Supabase Upload Error:', uploadError);
+                logger.error('DEBUG [uploadAvatar]: Supabase Upload Error:', uploadError);
                 throw uploadError;
             }
 
             const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
             return data.publicUrl;
         } catch (error) {
-            console.error('DEBUG [uploadAvatar]: Exception caught:', error);
+            logger.error('DEBUG [uploadAvatar]: Exception caught:', error);
             throw error;
         }
     };
@@ -133,7 +134,7 @@ export const Settings = () => {
                 .upsert(updates);
 
             if (upsertError) {
-                console.error('DEBUG [handleSaveProfile]: Error upserting profile:', upsertError);
+                logger.error('DEBUG [handleSaveProfile]: Error upserting profile:', upsertError);
                 throw upsertError;
             }
 
@@ -158,7 +159,7 @@ export const Settings = () => {
             });
 
         } catch (error: any) {
-            console.error('DEBUG [handleSaveProfile]: Caught error in sequence:', error);
+            logger.error('DEBUG [handleSaveProfile]: Caught error in sequence:', error);
             setToast({
                 message: 'Gagal memperbarui profil: ' + (error.message || 'Error tidak diketahui'),
                 type: 'error',

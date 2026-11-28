@@ -4,6 +4,7 @@ import { compressImage, createThumbnail } from '@/lib/image-compression';
 import { compressVideo, generateVideoThumbnail } from '@/lib/video-compression';
 import { toast } from 'react-hot-toast';
 
+import { logger } from "../lib/logger";
 interface UploadOptions {
     bucket: string;
     folder?: string;
@@ -89,7 +90,7 @@ export const useMediaUpload = () => {
                 path: filePath,
             };
         } catch (error: any) {
-            console.error('[Upload] Image upload error:', error);
+            logger.error('[Upload] Image upload error:', error);
             toast.error('Gagal upload gambar: ' + error.message);
             throw error;
         } finally {
@@ -167,7 +168,7 @@ export const useMediaUpload = () => {
                         thumbnailUrl = thumbUrlData.publicUrl;
                     }
                 } catch (error) {
-                    console.error('[Upload] Thumbnail generation failed:', error);
+                    logger.error('[Upload] Thumbnail generation failed:', error);
                 }
             }
 
@@ -178,7 +179,7 @@ export const useMediaUpload = () => {
                 path: filePath,
             };
         } catch (error: any) {
-            console.error('[Upload] Video upload error:', error);
+            logger.error('[Upload] Video upload error:', error);
             toast.error('Gagal upload video: ' + error.message);
             throw error;
         } finally {

@@ -1,3 +1,4 @@
+import { logger } from "../lib/logger";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -159,7 +160,7 @@ export const Studio = () => {
                     handleNewDraft(mode);
                 }
             } catch (e) {
-                console.error("Failed to load drafts", e);
+                logger.error("Failed to load drafts", e);
                 handleNewDraft(mode);
             }
         } else {
@@ -240,7 +241,7 @@ export const Studio = () => {
         const hasContent = content.trim().length > 0 || slides.length > 0 || codeFiles.length > 3;
 
         if (isDefaultTitle && !hasContent) {
-            console.log("Skipping auto-draft: empty draft");
+            logger.log("Skipping auto-draft: empty draft");
             return;
         }
 
@@ -254,7 +255,7 @@ export const Studio = () => {
 
         const currentDataStr = JSON.stringify({ title, mode, content, description, slides, codeFiles });
         if (currentDataStr === lastSaveDataRef.current) {
-            console.log("Skipping auto-draft: no changes detected");
+            logger.log("Skipping auto-draft: no changes detected");
             return;
         }
 
@@ -290,7 +291,7 @@ export const Studio = () => {
             return;
         }
 
-        console.log(`[Studio] File selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
+        logger.log(`[Studio] File selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
 
         // Just set the file, compression will happen during publish
         setMediaFile(file);
@@ -304,7 +305,7 @@ export const Studio = () => {
         const fileName = path || `${user.id}/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
         const bucketName = 'works'; // Primary bucket
 
-        console.log(`[Studio] Starting upload to bucket '${bucketName}': ${fileName}`, {
+        logger.log(`[Studio] Starting upload to bucket '${bucketName}': ${fileName}`, {
             size: file.size,
             type: file.type
         });
@@ -315,13 +316,13 @@ export const Studio = () => {
             // @ts-expect-error - Supabase v2 support onUploadProgress (tidak ada di tipe resmi)
             onUploadProgress: (progress) => {
                 const percent = (progress.loaded / progress.total) * 100;
-                console.log(`[Studio] Upload progress: ${percent.toFixed(2)}%`);
+                logger.log(`[Studio] Upload progress: ${percent.toFixed(2)}%`);
                 if (onProgress) onProgress(percent);
             }
         });
 
         if (error) {
-            console.error(`[Studio] Upload failed for bucket '${bucketName}':`, error);
+            logger.error(`[Studio] Upload failed for bucket '${bucketName}':`, error);
 
             // Helpful error mapping
             if (error.message.includes('bucket not found') || error.message.includes('Bucket not found')) {
@@ -334,7 +335,7 @@ export const Studio = () => {
             throw error;
         }
 
-        console.log(`[Studio] Upload successful:`, data);
+        logger.log(`[Studio] Upload successful:`, data);
         const { data: urlData } = supabase.storage.from(bucketName).getPublicUrl(fileName);
         return urlData.publicUrl;
     };
@@ -342,13 +343,13 @@ export const Studio = () => {
     const processSlidesForUpload = async (slidesData: any[]) => {
         if (!slidesData || slidesData.length === 0) return [];
 
-        console.log(`[Studio] Processing ${slidesData.length} slides for upload`);
+        logger.log(`[Studio] Processing ${slidesData.length} slides for upload`);
 
         const processedSlides = await Promise.all(slidesData.map(async (slide, index) => {
             // cek apa contentnya base64
             if (slide.content && slide.content.startsWith('data:image')) {
                 try {
-                    console.log(`[Studio] Uploading slide ${index + 1}/${slidesData.length}`);
+                    logger.log(`[Studio] Uploading slide ${index + 1}/${slidesData.length}`);
                     // convert base64 jadi blob
                     const fetchRes = await fetch(slide.content);
                     const blob = await fetchRes.blob();
@@ -359,7 +360,7 @@ export const Studio = () => {
 
                     return { ...slide, content: publicUrl };
                 } catch (e) {
-                    console.error(`[Studio] Failed to upload slide ${index + 1}`, e);
+                    logger.error(`[Studio] Failed to upload slide ${index + 1}`, e);
                     return slide; // return original kalo gagal, tapi mungkin gagal insert db
                 }
             }
@@ -371,7 +372,7 @@ export const Studio = () => {
 
     const handlePublish = async () => {
         // Detailed debugging log
-        console.log("[Studio] handlePublish triggered", {
+        logger.log("[Studio] handlePublish triggered", {
             mode,
             title,
             division,
@@ -420,7 +421,7 @@ export const Studio = () => {
             let finalThumbnailUrl = null;
 
             if (mediaFile && (mode === 'image' || mode === 'video' || mode === 'meme')) {
-                console.log("[Studio] Uploading with compression...");
+                logger.log("[Studio] Uploading with compression...");
                 setPublishProgress({ percent: 10, message: 'Mengoptimasi & mengunggah media...' });
 
                 const uploadResult = await uploadMedia(mediaFile, {
@@ -438,15 +439,15 @@ export const Studio = () => {
                 finalImageUrl = uploadResult.url;
                 finalThumbnailUrl = uploadResult.thumbnailUrl;
                 addLog(`Media berhasil diunggah: ${finalImageUrl}`, 'success');
-                console.log("[Studio] Media uploaded:", uploadResult);
-                console.log("[Studio] Media uploaded:", uploadResult);
+                logger.log("[Studio] Media uploaded:", uploadResult);
+                logger.log("[Studio] Media uploaded:", uploadResult);
             } else if (mode === 'video' && !finalImageUrl) {
                 // Check if content is youtube link
                 let isYoutube = false;
                 if (content && (content.includes('youtube.com') || content.includes('youtu.be'))) isYoutube = true;
 
                 if (isYoutube) {
-                    console.log("[Studio] Using YouTube embed for video.");
+                    logger.log("[Studio] Using YouTube embed for video.");
                     // valid, no upload needed
                 } else {
                     throw new Error("File video atau link YouTube wajib diisi!");
@@ -468,7 +469,7 @@ export const Studio = () => {
 
             setPublishProgress({ percent: 85, message: 'Menyimpan metadata ke database...' });
             addLog("Menyimpan metadata ke database...", 'process');
-            console.log("[Studio] Preparing payload for database insert");
+            logger.log("[Studio] Preparing payload for database insert");
 
             const payload = {
                 title,
@@ -491,7 +492,7 @@ export const Studio = () => {
             const { error: dbError } = await supabase.from('works').insert([payload]);
             if (dbError) throw dbError;
 
-            console.log("[Studio] Publish successful!");
+            logger.log("[Studio] Publish successful!");
             addLog("Karya berhasil dipublikasikan ke server!", 'success');
             toast.success('Karya berhasil dipublikasikan!');
 
@@ -504,7 +505,7 @@ export const Studio = () => {
             reportLoadingComplete();
             setTimeout(() => navigate('/karya'), 800);
         } catch (err: any) {
-            console.error("[Studio] Publish error:", err);
+            logger.error("[Studio] Publish error:", err);
             addLog(`Error Publikasi: ${err.message || 'Kesalahan Server'}`, 'error');
             setIsLoading(false);
             alert("Gagal Publikasi: " + (err.message || "Terjadi kesalahan pada server."));
@@ -702,7 +703,7 @@ export const Studio = () => {
                                 <InteractiveSandbox
                                     files={codeFiles}
                                     triggerRun={triggerRun}
-                                    onConsole={(log) => console.log(log)}
+                                    onConsole={(log) => logger.log(log)}
                                 />
                             </div>
                         )}

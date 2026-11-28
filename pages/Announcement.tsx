@@ -11,6 +11,7 @@ import { useAuth } from '../components/AuthProvider';
 import { useLoadingStatus } from '../components/LoadingTimeoutProvider';
 import { useSystemLog } from '../components/SystemLogProvider';
 
+import { logger } from "../lib/logger";
 export const Announcement = () => {
     const { loading: authLoading } = useAuth();
     const { setIsLoading } = useLoadingStatus();
@@ -21,7 +22,7 @@ export const Announcement = () => {
     const { data: events = [], isLoading: loading, error: annError } = useQuery({
         queryKey: ['announcements'],
         queryFn: async () => {
-            console.log('[Announcement] Fetching data...');
+            logger.log('[Announcement] Fetching data...');
             addLog('Mengambil data pengumuman...', 'process');
             const { data, error } = await supabase
                 .from('announcements')
@@ -30,11 +31,11 @@ export const Announcement = () => {
                 .order('date', { ascending: false });
 
             if (error) {
-                console.error('[Announcement] Fetch error:', error);
+                logger.error('[Announcement] Fetch error:', error);
                 addLog(`Gagal memuat pengumuman: ${error.message}`, 'error');
                 throw error;
             }
-            console.log('[Announcement] ✅ Data loaded:', data?.length);
+            logger.log('[Announcement] ✅ Data loaded:', data?.length);
             addLog(`Berhasil memuat ${data?.length || 0} pengumuman.`, 'success');
             return data;
         },

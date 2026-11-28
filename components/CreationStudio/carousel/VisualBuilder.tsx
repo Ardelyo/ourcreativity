@@ -4,6 +4,7 @@ import { useDropzone } from 'react-dropzone';
 import { Plus, Trash2, GripVertical, Copy, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 import imageCompression from 'browser-image-compression';
 
+import { logger } from "../../../lib/logger";
 interface Props {
     slides: any[];
     onChange: (slides: any[]) => void;
@@ -124,7 +125,7 @@ export const VisualBuilder: React.FC<Props> = ({ slides, onChange, isMobile, add
         try {
             return await imageCompression(file, options);
         } catch (error) {
-            console.error("Compression failed:", error);
+            logger.error("Compression failed:", error);
             return file;
         }
     };
@@ -163,7 +164,7 @@ export const VisualBuilder: React.FC<Props> = ({ slides, onChange, isMobile, add
 
             onChange([...slides, ...newSlides]);
         } catch (error) {
-            console.error("Upload error:", error);
+            logger.error("Upload error:", error);
             alert("Gagal memproses gambar.");
             addLog?.(`Kritikal Error: Gagal memproses gambar - ${error.message || 'Unknown'}`, 'error');
         } finally {

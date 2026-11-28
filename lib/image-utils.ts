@@ -7,6 +7,7 @@ import imageCompression from 'browser-image-compression';
  * Dimensi max: 1920px
  * Format: WebP
  */
+import { logger } from "./logger";
 export const compressImage = async (file: File): Promise<File> => {
     // Kalo emang udah WebP kecil, balikin aja langsung (optimasi opsional)
     if (file.type === 'image/webp' && file.size < 0.5 * 1024 * 1024) {
@@ -23,10 +24,10 @@ export const compressImage = async (file: File): Promise<File> => {
 
     try {
         const compressedFile = await imageCompression(file, options);
-        console.log(`Compressed: ${(file.size / 1024 / 1024).toFixed(2)}MB -> ${(compressedFile.size / 1024 / 1024).toFixed(2)}MB`);
+        logger.log(`Compressed: ${(file.size / 1024 / 1024).toFixed(2)}MB -> ${(compressedFile.size / 1024 / 1024).toFixed(2)}MB`);
         return compressedFile;
     } catch (error) {
-        console.error("Kompresi gagal, pake file asli aja:", error);
+        logger.error("Kompresi gagal, pake file asli aja:", error);
         return file;
     }
 };

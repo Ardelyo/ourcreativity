@@ -1,3 +1,4 @@
+import { logger } from "../lib/logger";
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -207,7 +208,7 @@ export const Karya = () => {
       // Balikin lagi kalo error
       setIsLiked(previousIsLiked);
       setLikesCount(previousLikesCount);
-      console.error('Error toggling like:', error);
+      logger.error('Error toggling like:', error);
     }
   };
 
@@ -239,7 +240,7 @@ export const Karya = () => {
         setNewComment(''); // Clear desktop input too if shared
       }
     } catch (error) {
-      console.error('Error submitting comment:', error);
+      logger.error('Error submitting comment:', error);
       alert('Gagal mengirim komentar.');
     } finally {
       setIsSubmittingComment(false);
@@ -275,7 +276,7 @@ export const Karya = () => {
         setNewComment('');
       }
     } catch (error) {
-      console.error('Error submitting comment:', error);
+      logger.error('Error submitting comment:', error);
       alert('Gagal mengirim komentar.');
     } finally {
       setIsSubmittingComment(false);
@@ -856,7 +857,7 @@ export const Karya = () => {
                       // Logika Toggle Fullscreen (Layar Penuh)
                       const mediaContainer = document.getElementById(`media - container - ${selectedId} `);
                       if (!document.fullscreenElement) {
-                        mediaContainer?.requestFullscreen().catch(err => console.log(err));
+                        mediaContainer?.requestFullscreen().catch(err => logger.log(err));
                       } else {
                         document.exitFullscreen();
                       }

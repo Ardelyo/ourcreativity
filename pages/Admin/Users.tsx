@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { Pagination } from '../../components/Pagination';
 import { useSystemLog } from '../../components/SystemLogProvider';
 
+import { logger } from "../../lib/logger";
 export const Users = () => {
     const queryClient = useQueryClient();
     const [searchQuery, setSearchQuery] = useState('');
@@ -72,7 +73,7 @@ export const Users = () => {
             addLog(`Berhasil memperbarui status pengguna.`, 'success');
         },
         onError: (error) => {
-            console.error('Action failed:', error);
+            logger.error('Action failed:', error);
             addLog(`Gagal mengubah status pengguna.`, 'error');
             alert('Gagal melakukan aksi.');
         }
@@ -92,7 +93,7 @@ export const Users = () => {
             alert('Pengguna berhasil dihapus.');
         },
         onError: (error) => {
-            console.error('Delete failed:', error);
+            logger.error('Delete failed:', error);
             addLog(`Gagal menghapus pengguna.`, 'error');
             alert('Gagal menghapus pengguna.');
         }

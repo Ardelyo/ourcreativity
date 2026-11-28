@@ -1,5 +1,6 @@
 // Membangun dokumen HTML untuk pratinjau karya bertipe kode (string lama, atau JSON multi-file dari Studio).
 // Dipakai halaman Karya dan Profil; dipisah dari komponen supaya bisa diuji tanpa browser.
+import { logger } from "./logger";
 export const generateCodePreview = (content: any, language: string = 'html'): string => {
   if (!content) return '';
 
@@ -77,7 +78,7 @@ export const generateCodePreview = (content: any, language: string = 'html'): st
       return `<!DOCTYPE html><html><body style="background:#0a0a0a;color:#ff6b6b;padding:20px;font-family:monospace;">⚠️ Tidak dapat merender: File utama tidak ditemukan</body></html>`;
 
     } catch (e) {
-      console.error('Error generating preview from JSON:', e);
+      logger.error('Error generating preview from JSON:', e);
     }
   }
 

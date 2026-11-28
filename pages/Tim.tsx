@@ -7,6 +7,7 @@ import { Users, AlertCircle, Github } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 // --- Tipe Data ---
+import { logger } from "../lib/logger";
 interface Contributor {
   login: string;
   avatar_url: string;
@@ -246,10 +247,10 @@ export const Tim = () => {
         timestamp: Date.now()
       }));
 
-      console.log('✅ Data berhasil dimuat');
+      logger.log('✅ Data berhasil dimuat');
 
     } catch (err: any) {
-      console.error("❌ Error:", err);
+      logger.error("❌ Error:", err);
       // Bentuk cache = { contributors, reporters, timestamp } (lihat setItem di atas).
       let restored = false;
       try {
@@ -266,7 +267,7 @@ export const Tim = () => {
         // cache rusak: abaikan dan pakai data fallback
       }
       if (restored) {
-        console.log('Menggunakan cache lama');
+        logger.log('Menggunakan cache lama');
       } else {
         const fallbackEnhanced: EnhancedContributor[] = FALLBACK_CONTRIBUTORS.map(c => {
           const mappedBio = BIO_MAPPING[c.login];

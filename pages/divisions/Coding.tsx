@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Code, Globe, Share2, Layers, GitBranch, Server, Database, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Code, Globe, Share2, GitBranch, Server, Database, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MatrixRain, GlitchText } from '../../components/effects';
 import { useHaptic } from '../../hooks/useHaptic';
+import { supabase } from '../../lib/supabase';
 
 // Data proyek
 const projects = [
@@ -11,13 +12,11 @@ const projects = [
     { title: "OurCreativity/atomic-model", category: "AI / ML", status: "Dev", desc: "Model Text Diffusion ringan untuk Bahasa Indonesia.", id: "0XAI", tech: ["Python", "PyTorch", "HuggingFace"], link: "https://github.com/OurCreativity/atomic-model" },
 ];
 
-// Data statistik
-const stats = [
-    { label: "Repositories", value: "2+", icon: Code },
-    { label: "Commits", value: "500+", icon: Layers },
-    { label: "Members", value: "125", icon: Globe },
-    { label: "Lisensi", value: "MIT", icon: Server },
-];
+// Statistik: hanya angka yang bisa dibuktikan.
+// "Repositories 2+" dan "Commits 500+" dihapus karena keduanya angka statis yang
+// tidak bisa diverifikasi dari data yang dimiliki aplikasi ini (#92). Jumlah
+// member diambil dari Supabase saat halaman dimuat, Lisensi dibaca dari LICENSE.
+const LICENSE_LABEL = "MIT";
 
 // Data langkah kolaborasi
 const collaborationSteps = [
@@ -36,6 +35,28 @@ const skillAreas = [
 
 export const Coding = () => {
     const playHaptic = useHaptic();
+    const [memberCount, setMemberCount] = useState<number | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        supabase
+            .from("profiles")
+            .select("*", { count: "exact", head: true })
+            .then(({ count, error }) => {
+                if (!active || error || typeof count !== "number") return;
+                setMemberCount(count);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    // "—" selama data belum ada. Menampilkan angka apa pun sebelum ada data sama
+    // dengan mengarang fakta, dan itu justru masalah yang dilaporkan di #92.
+    const stats = [
+        { label: "Members", value: memberCount === null ? "—" : String(memberCount), icon: Globe },
+        { label: "Lisensi", value: LICENSE_LABEL, icon: Server },
+    ];
 
     return (
         <div className="min-h-screen bg-[#050505] text-gray-300 font-sans selection:bg-emerald-500/30 overflow-x-hidden">

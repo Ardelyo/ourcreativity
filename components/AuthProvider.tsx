@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
+import { logger } from "../lib/logger";
 interface Profile {
     id: string;
     username: string;
@@ -36,11 +37,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fetchesInFlight = useRef(0);
 
     useEffect(() => {
-        if (import.meta.env.DEV) console.log('AuthProvider: Starting initialization...');
+        if (import.meta.env.DEV) logger.log('AuthProvider: Starting initialization...');
 
         // Safety timeout: If Supabase takes too long (> 2s), force loading to false so user isn't stuck
         const safetyTimeout = setTimeout(() => {
-            console.warn('AuthProvider: Initialization timed out. Forcing app to load.');
+            logger.warn('AuthProvider: Initialization timed out. Forcing app to load.');
             setLoading(false);
         }, 2000);
 
@@ -59,7 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     await fetchProfile(session.user.id);
                 }
             } catch (err) {
-                console.error('Error getting session:', err);
+                logger.error('Error getting session:', err);
             } finally {
                 clearTimeout(safetyTimeout);
                 setLoading(false);
@@ -115,14 +116,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (error) {
                 // Ignore specific errors like 'PGRST116' (row not found) which might happen if profile trigger is slow
                 if (error.code !== 'PGRST116') {
-                    console.error('Error fetching profile:', error);
+                    logger.error('Error fetching profile:', error);
                 }
             } else {
                 setProfile(data);
                 profileLoadedFor.current = userId;
             }
         } catch (err) {
-            console.error('Error in fetchProfile:', err);
+            logger.error('Error in fetchProfile:', err);
         } finally {
             fetchesInFlight.current -= 1;
             if (fetchesInFlight.current === 0) setProfileLoading(false);

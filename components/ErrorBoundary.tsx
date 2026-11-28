@@ -2,6 +2,7 @@
 import React, { Component, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 
+import { logger } from "../lib/logger";
 interface ErrorBoundaryProps {
   children: ReactNode;
   fallback?: ReactNode;
@@ -23,7 +24,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    logger.error('ErrorBoundary caught an error:', error, errorInfo);
 
     // Otomatis muat ulang kalo ada error ChunkLoad / modul gak ketemu (biasanya pas deploy baru)
     const isChunkError = error.name === 'ChunkLoadError' ||
@@ -31,7 +32,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       error.message?.includes('Loading chunk');
 
     if (isChunkError) {
-      console.warn('Deteksi error modul (ChunkLoadError)! Mencoba memuat ulang halaman untuk versi terbaru...');
+      logger.warn('Deteksi error modul (ChunkLoadError)! Mencoba memuat ulang halaman untuk versi terbaru...');
       // To avoid infinite reload loops, we could check a session storage flag
       const lastReload = sessionStorage.getItem('last-chunk-reload');
       const now = Date.now();

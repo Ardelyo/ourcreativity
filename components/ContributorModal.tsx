@@ -4,6 +4,7 @@ import { Download, ExternalLink, X, Sparkles, Wand2, Heart, Palette } from 'luci
 import html2canvas from 'html2canvas';
 
 // --- Types ---
+import { logger } from "../lib/logger";
 interface ContributorDetailProps {
     isOpen: boolean;
     onClose: () => void;
@@ -52,7 +53,7 @@ export const ContributorModal: React.FC<ContributorDetailProps> = ({
             link.href = canvas.toDataURL('image/png');
             link.click();
         } catch (error) {
-            console.error('Gagal mengunduh kartu:', error);
+            logger.error('Gagal mengunduh kartu:', error);
         }
     };
 

@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { Pagination } from '../../components/Pagination';
 import { useSystemLog } from '../../components/SystemLogProvider';
 
+import { logger } from "../../lib/logger";
 export const Content = () => {
     const queryClient = useQueryClient();
     const [searchQuery, setSearchQuery] = useState('');
@@ -76,7 +77,7 @@ export const Content = () => {
             addLog(`Karya berhasil dihapus.`, 'success');
         },
         onError: (error) => {
-            console.error('Delete failed:', error);
+            logger.error('Delete failed:', error);
             addLog(`Gagal menghapus karya.`, 'error');
             alert('Failed to delete work.');
         }

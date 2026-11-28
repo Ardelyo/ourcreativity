@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { logger } from "../../lib/logger";
 export const Announcements = () => {
     const queryClient = useQueryClient();
     const [isEditing, setIsEditing] = useState(false);
@@ -56,7 +57,7 @@ export const Announcements = () => {
             resetForm();
         },
         onError: (error) => {
-            console.error('Error saving announcement:', error);
+            logger.error('Error saving announcement:', error);
             alert('Gagal menyimpan pengumuman.');
         }
     });
@@ -71,7 +72,7 @@ export const Announcements = () => {
             queryClient.invalidateQueries({ queryKey: ['announcements'] });
         },
         onError: (error) => {
-            console.error('Error deleting:', error);
+            logger.error('Error deleting:', error);
             alert('Gagal menghapus pengumuman.');
         }
     });

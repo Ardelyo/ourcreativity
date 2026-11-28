@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { X, Link as LinkIcon, Download, Loader2, Check } from 'lucide-react';
 import html2canvas from 'html2canvas';
 
+import { logger } from "../../lib/logger";
 interface ShareModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -50,7 +51,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, art, us
             // Optional: Close modal after download begins
             // onClose();
         } catch (error) {
-            console.error('Failed to generate image', error);
+            logger.error('Failed to generate image', error);
             alert('Gagal membuat gambar. Coba lagi.');
         } finally {
             setIsGenerating(false);

@@ -3,6 +3,7 @@ import { Save, Loader2, Globe, Shield, Bell, Layout } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { supabase } from '../../lib/supabase';
 
+import { logger } from "../../lib/logger";
 export const Settings = () => {
     const [loading, setLoading] = useState(true);
     const [config, setConfig] = useState<any>({
@@ -31,7 +32,7 @@ export const Settings = () => {
                 setConfig(prev => ({ ...prev, ...siteConfig, ...features }));
             }
         } catch (error) {
-            console.error('Error fetching settings:', error);
+            logger.error('Error fetching settings:', error);
             // Fallback to defaults is handled by initial state
         } finally {
             setLoading(false);
@@ -73,7 +74,7 @@ export const Settings = () => {
 
             alert('Settings saved successfully!');
         } catch (error) {
-            console.error('Error saving:', error);
+            logger.error('Error saving:', error);
             alert('Failed to save settings.');
         }
     };

@@ -1,6 +1,7 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
 
+import { logger } from "./logger";
 let ffmpeg: FFmpeg | null = null;
 
 const loadFFmpeg = async (): Promise<FFmpeg> => {
@@ -22,7 +23,7 @@ export const compressVideo = async (
     onProgress?: (progress: number) => void
 ): Promise<File> => {
     try {
-        console.log('[Video] Starting compression:', {
+        logger.log('[Video] Starting compression:', {
             name: file.name,
             size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
         });
@@ -68,7 +69,7 @@ export const compressVideo = async (
         await ffmpegInstance.deleteFile(inputName);
         await ffmpegInstance.deleteFile(outputName);
 
-        console.log('[Video] Compression complete:', {
+        logger.log('[Video] Compression complete:', {
             originalSize: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
             compressedSize: `${(compressedFile.size / 1024 / 1024).toFixed(2)} MB`,
             reduction: `${(((file.size - compressedFile.size) / file.size) * 100).toFixed(1)}%`,
@@ -76,7 +77,7 @@ export const compressVideo = async (
 
         return compressedFile;
     } catch (error) {
-        console.error('[Video] Compression error:', error);
+        logger.error('[Video] Compression error:', error);
         throw error;
     }
 };
@@ -110,7 +111,7 @@ export const generateVideoThumbnail = async (
 
         return thumbnailFile;
     } catch (error) {
-        console.error('[Video] Thumbnail generation error:', error);
+        logger.error('[Video] Thumbnail generation error:', error);
         throw error;
     }
 };

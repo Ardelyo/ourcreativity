@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
+import { logger } from "../lib/logger";
 interface EditWorkModalProps {
     work: any;
     isOpen: boolean;
@@ -61,7 +62,7 @@ export const EditWorkModal: React.FC<EditWorkModalProps> = ({ work, isOpen, onCl
             onSave();
             onClose();
         } catch (err: any) {
-            console.error('Error updating work:', err);
+            logger.error('Error updating work:', err);
             setError(err.message || 'Gagal menyimpan perubahan.');
         } finally {
             setIsSaving(false);

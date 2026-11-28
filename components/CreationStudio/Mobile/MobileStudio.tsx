@@ -1,7 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { Suspense, lazy, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Rocket, Layout, Settings, Eye, Code, Type, Image as ImageIcon, Video, Smartphone, ChevronRight, ChevronLeft, Upload, X, Check, Globe } from 'lucide-react';
-import { TextEditor } from '../editors/TextEditor';
+const TextEditor = lazy(() =>
+    import('../editors/TextEditor').then((mod) => ({ default: mod.TextEditor }))
+);
 import { VisualBuilder } from '../carousel/VisualBuilder';
 import { MobileEditorLayout } from '../ControlCenter/MobileEditorLayout';
 import { MobileActionDock } from '../ControlCenter/MobileActionDock';
@@ -147,14 +149,22 @@ export const MobileStudio: React.FC<MobileStudioProps> = ({
                             />
                         </div>
                         <div className="flex-1 w-full overflow-x-hidden box-border px-6">
-                            <TextEditor
-                                content={content}
-                                onChange={setContent}
-                                isMobile={true}
-                                className="min-h-[70vh] w-full break-all text-lg leading-relaxed text-gray-300 font-serif"
-                                onFocus={() => setIsTyping(true)}
-                                onBlur={() => setIsTyping(false)}
-                            />
+                            <Suspense
+                                fallback={
+                                    <div className="min-h-[70vh] flex items-center justify-center text-gray-500 font-mono text-sm">
+                                        Memuat penyunting teks...
+                                    </div>
+                                }
+                            >
+                                <TextEditor
+                                    content={content}
+                                    onChange={setContent}
+                                    isMobile={true}
+                                    className="min-h-[70vh] w-full break-all text-lg leading-relaxed text-gray-300 font-serif"
+                                    onFocus={() => setIsTyping(true)}
+                                    onBlur={() => setIsTyping(false)}
+                                />
+                            </Suspense>
                         </div>
                     </div>
                 );

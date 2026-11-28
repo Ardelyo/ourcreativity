@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Maximize2, Settings,
@@ -17,7 +17,11 @@ import { MobileEditorLayout } from '@/components/CreationStudio/ControlCenter/Mo
 import { MobileActionDock } from '@/components/CreationStudio/ControlCenter/MobileActionDock';
 import { CodeFile } from '@/components/CreationStudio/ControlCenter/types';
 import { DraftManager } from '@/components/CreationStudio/ControlCenter/DraftManager';
-import { TextEditor } from '@/components/CreationStudio/editors/TextEditor';
+// Penyunting teks (Tiptap + ProseMirror) adalah bagian terberat chunk ini.
+// Dimuat saat tab teks benar-benar dipakai, bukan saat /studio dibuka (#86).
+const TextEditor = lazy(() =>
+    import('@/components/CreationStudio/editors/TextEditor').then((mod) => ({ default: mod.TextEditor }))
+);
 import { VisualBuilder } from '@/components/CreationStudio/carousel/VisualBuilder';
 
 import { MediumSelector } from '@/components/CreationStudio/MediumSelector';
@@ -524,14 +528,22 @@ export const Studio = () => {
                             placeholder="Judul Karya Tulis..."
                             className={`font-serif font-bold bg-transparent outline-none w-full mb-8 placeholder:text-white/10 ${isMobile ? 'text-3xl text-left px-2' : 'text-4xl md:text-5xl text-center'}`}
                         />
-                        <TextEditor
-                            content={content}
-                            onChange={setContent}
-                            className={isMobile ? "min-h-[50vh]" : "min-h-[60vh]"}
-                            isMobile={isMobile}
-                            onFocus={() => isMobile && setIsTyping(true)}
-                            onBlur={() => isMobile && setIsTyping(false)}
-                        />
+                        <Suspense
+                            fallback={
+                                <div className="min-h-[50vh] flex items-center justify-center text-white/30 font-mono text-sm">
+                                    Memuat penyunting teks...
+                                </div>
+                            }
+                        >
+                            <TextEditor
+                                content={content}
+                                onChange={setContent}
+                                className={isMobile ? "min-h-[50vh]" : "min-h-[60vh]"}
+                                isMobile={isMobile}
+                                onFocus={() => isMobile && setIsTyping(true)}
+                                onBlur={() => isMobile && setIsTyping(false)}
+                            />
+                        </Suspense>
                     </div>
                 );
             case 'code':

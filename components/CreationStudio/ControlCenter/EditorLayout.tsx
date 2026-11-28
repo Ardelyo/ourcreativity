@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
 import { FileManager } from './FileManager';
 import { ConsolePanel } from './ConsolePanel';
-import { CodeEditor } from './CodeEditor';
+// Monaco hanya dipakai di tab kode; jangan bawa ke chunk awal (#86).
+const CodeEditor = lazy(() =>
+    import('./CodeEditor').then((mod) => ({ default: mod.CodeEditor }))
+);
 import { InteractiveSandbox } from './InteractiveSandbox';
 import { CodeFile, ConsoleMessage, FileType } from './types';
 import { Play, Pause, Save, Download, RefreshCw, GripVertical, GripHorizontal } from 'lucide-react';
@@ -131,11 +134,13 @@ export const EditorLayout: React.FC<EditorLayoutProps> = ({ files, setFiles }) =
                     {/* area editor */}
                     <div className="flex-1 relative overflow-hidden">
                         {activeFile ? (
-                            <CodeEditor
-                                value={activeFile.content}
-                                onChange={handleFileChange}
-                                language={activeFile.language}
-                            />
+                            <Suspense fallback={<div className="flex items-center justify-center h-full text-gray-500 font-mono text-sm">Memuat penyunting kode...</div>}>
+                                <CodeEditor
+                                    value={activeFile.content}
+                                    onChange={handleFileChange}
+                                    language={activeFile.language}
+                                />
+                            </Suspense>
                         ) : (
                             <div className="flex items-center justify-center h-full text-gray-500 font-serif italic text-lg">Pilih file untuk mulai berkreasi...</div>
                         )}

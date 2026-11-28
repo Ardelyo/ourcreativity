@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -19,6 +21,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint (gagal hanya untuk error; warning adalah utang yang dilacak)
         run: npm run lint
+      - name: Format berkas yang berubah (Prettier)
+        run: npm run format:check
       - name: Uji unit (pratinjau kode)
         run: npm test
       - name: Build

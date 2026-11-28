@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { FileManager } from './FileManager';
 import { ConsolePanel } from './ConsolePanel';
-import { CodeEditor } from './CodeEditor';
+const CodeEditor = lazy(() =>
+    import('./CodeEditor').then((mod) => ({ default: mod.CodeEditor }))
+);
 import { InteractiveSandbox } from './InteractiveSandbox';
 import { CodeFile, ConsoleMessage, FileType } from './types';
 import { Eye, Code, Terminal, Folder, Plus, X, ArrowLeft, Rocket } from 'lucide-react';
@@ -160,12 +162,14 @@ export const MobileEditorLayout: React.FC<MobileEditorLayoutProps> = ({
                         >
                             <div className="flex-1 relative">
                                 {activeFile ? (
-                                    <CodeEditor
-                                        value={activeFile.content}
-                                        onChange={handleFileChange}
-                                        language={activeFile.language}
-                                        fontSize={14}
-                                    />
+                                    <Suspense fallback={<div className="flex items-center justify-center h-full text-gray-500 font-mono text-sm">Memuat penyunting kode...</div>}>
+                                        <CodeEditor
+                                            value={activeFile.content}
+                                            onChange={handleFileChange}
+                                            language={activeFile.language}
+                                            fontSize={14}
+                                        />
+                                    </Suspense>
                                 ) : (
                                     <div className="flex flex-col items-center justify-center h-full text-white/20 gap-4">
                                         <p className="text-xs uppercase tracking-widest">Tidak ada file dipilih</p>

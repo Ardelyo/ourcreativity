@@ -111,7 +111,7 @@ export const Navbar = () => {
                     <div className={`flex items-center justify-between w-full relative z-20 ${showFullMenu && !isMobileMenuOpen && !isProfileOpen ? 'gap-12' : 'gap-3'} ${(isMobile && (isProfileOpen || isMobileMenuOpen)) ? 'mb-4' : 'h-full'}`}>
                         {/* Pembungkus Logo & Judul */}
                         <div className="flex items-center gap-3">
-                            <Link to="/" className="flex items-center gap-2 group shrink-0 relative z-10" onClick={() => setIsMobileMenuOpen(false)}>
+                            <Link to="/" aria-label="OurCreativity, ke beranda" className="flex items-center gap-2 group shrink-0 relative z-10" onClick={() => setIsMobileMenuOpen(false)}>
                                 <motion.div
                                     layout="position"
                                     className={`rounded-full flex items-center justify-center text-white transition-all duration-300 will-change-transform ${showFullMenu || isMobileMenuOpen ? 'w-8 h-8 bg-white/10' : 'w-8 h-8 bg-transparent'}`}
@@ -244,6 +244,8 @@ export const Navbar = () => {
                             <button
                                 className={`md:hidden p-2 rounded-full transition-all active:scale-95 ${isMobileMenuOpen ? 'bg-white text-black hover:bg-gray-200' : 'text-white hover:bg-white/10'}`}
                                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                                aria-label={isMobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+                                aria-expanded={isMobileMenuOpen}
                             >
                                 <motion.div
                                     animate={{

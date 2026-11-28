@@ -46,7 +46,7 @@ export const BentoGrid = () => {
 
             {/* 1. Kartu Fitur - Gaya Majalah/Editorial */}
             <Card className="md:col-span-8 md:row-span-2 bg-[#080808] text-white min-h-[450px] flex flex-col justify-between group border border-white/5 hover:border-white/10" delay={0.1}>
-                <Link to="/announcement" className="absolute inset-0 z-20"></Link>
+                <Link to="/announcement" aria-label="Baca pengumuman komunitas" className="absolute inset-0 z-20"></Link>
                 {/* Gradasi Halus biar estetik */}
                 <div className="absolute top-[-20%] right-[-10%] w-[500px] h-[500px] bg-gradient-to-b from-indigo-900/20 to-purple-900/10 rounded-full blur-[120px] transition-all duration-700 group-hover:opacity-100 opacity-60"></div>
 
@@ -97,7 +97,7 @@ export const BentoGrid = () => {
                     <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between z-10">
                         <div>
                             <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 mb-1 block">Showcase</span>
-                            <h4 className="text-xl font-serif text-white">Galeri Karya</h4>
+                            <h3 className="text-xl font-serif text-white">Galeri Karya</h3>
                         </div>
                         <ArrowUpRight size={18} className="text-white opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0" />
                     </div>

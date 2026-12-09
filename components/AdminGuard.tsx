@@ -5,9 +5,11 @@ import { useAuth } from './AuthProvider';
 
 interface AdminGuardProps {
     children: React.ReactNode;
+    /** Peran yang boleh masuk. Bawaan: hanya admin. Moderator hanya boleh ke antrean konten. */
+    roles?: string[];
 }
 
-export const AdminGuard: React.FC<AdminGuardProps> = ({ children }) => {
+export const AdminGuard: React.FC<AdminGuardProps> = ({ children, roles = ['admin'] }) => {
     const { profile, loading, profileLoading } = useAuth();
 
     // Tunggu profil selesai dimuat: tanpa ini admin sah dialihkan ke beranda saat refresh di /admin.
@@ -19,7 +21,7 @@ export const AdminGuard: React.FC<AdminGuardProps> = ({ children }) => {
         );
     }
 
-    if (!profile || profile.role !== 'admin') {
+    if (!profile || !roles.includes(profile.role)) {
         return <Navigate to="/" replace />;
     }
 

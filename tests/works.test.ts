@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickImage, isVideoUrl, toPublicWork, ratioFor, formatNo, hashString } from '../lib/works';
+import { validateUsername, authErrorMessage } from '../lib/authErrors';
+import { pickImage, isVideoUrl, toPublicWork, ratioFor, formatNo, hashString, edisiOf, isMissingColumn, youtubeId, slideImages } from '../lib/works';
 
 test('pickImage memilih thumbnail, lalu image_url, dan menolak berkas video', () => {
   assert.equal(pickImage({ thumbnail_url: 'https://x/t.jpg', image_url: 'https://x/a.jpg' }), 'https://x/t.jpg');
@@ -35,4 +36,70 @@ test('ratioFor stabil per id dan hashString deterministik', () => {
   assert.equal(ratioFor('abc'), ratioFor('abc'));
   assert.equal(hashString('abc'), hashString('abc'));
   assert.equal(formatNo(7), '007');
+});
+
+test('toPublicWork membedakan karya kurasi dan karya anggota', () => {
+  const base = { id: '9', title: 'x', author: 'a', author_id: null, division: 'graphics', type: 'image', image_url: null, thumbnail_url: null, created_at: '2026-12-01' };
+  assert.equal(toPublicWork({ ...base, tags: ['katalog-ig'] }, null).asal, 'kurasi');
+  assert.equal(toPublicWork({ ...base, tags: ['poster'] }, null).asal, 'anggota');
+  assert.equal(toPublicWork(base, null).asal, 'anggota');
+});
+
+test('toPublicWork menormalkan status; tanpa kolom status dianggap terbit', () => {
+  const base = { id: '9', title: 'x', author: 'a', author_id: null, division: 'graphics', type: 'image', image_url: null, thumbnail_url: null, created_at: '2026-12-01' };
+  assert.equal(toPublicWork(base, null).status, 'published');
+  assert.equal(toPublicWork({ ...base, status: 'pending' }, null).status, 'pending');
+  assert.equal(toPublicWork({ ...base, status: 'rejected' }, null).status, 'rejected');
+  assert.equal(toPublicWork({ ...base, status: 'aneh' }, null).status, 'published');
+});
+
+test('edisiOf memetakan divisi baru Fotografi dan Ilustrasi', () => {
+  assert.equal(edisiOf('photography'), 'foto');
+  assert.equal(edisiOf('illustration'), 'ilus');
+  assert.equal(edisiOf('coding'), 'kode');
+  assert.equal(edisiOf('tidak-dikenal'), 'grafis');
+});
+
+test('isMissingColumn mengenali database yang belum dimigrasi', () => {
+  assert.ok(isMissingColumn({ code: '42703', message: 'column works.status does not exist' }));
+  assert.ok(isMissingColumn({ message: 'column "status" does not exist' }));
+  assert.ok(!isMissingColumn({ code: '42501', message: 'permission denied' }));
+  assert.ok(!isMissingColumn(null));
+});
+
+test('youtubeId mengenali semua bentuk tautan YouTube dan menolak yang lain', () => {
+  assert.equal(youtubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://www.youtube.com/watch?feature=share&v=dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://youtu.be/dQw4w9WgXcQ?t=3'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://www.youtube.com/embed/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://evil.example/watch?v=dQw4w9WgXcQ'), null);
+  assert.equal(youtubeId(null), null);
+});
+
+test('slideImages memakai semua slide, jatuh ke gambar utama, dan membuang berkas video', () => {
+  assert.deepEqual(slideImages({ slides: [{ content: 'https://x/1.jpg' }, { content: 'https://x/2.jpg' }], image_url: 'https://x/c.jpg' }), ['https://x/1.jpg', 'https://x/2.jpg']);
+  assert.deepEqual(slideImages({ slides: [], image_url: 'https://x/c.jpg' }), ['https://x/c.jpg']);
+  assert.deepEqual(slideImages({ slides: null, image_url: 'https://x/c.mp4' }), []);
+  assert.deepEqual(slideImages({ slides: [{ content: 'javascript:alert(1)' }], image_url: null }), []);
+});
+
+test('validateUsername menerima handle yang aman dipakai di URL dan menolak sisanya', () => {
+  assert.equal(validateUsername('rina_01'), null);
+  assert.equal(validateUsername('a.b'), null);
+  assert.match(validateUsername('ab') ?? '', /minimal 3/);
+  assert.match(validateUsername('x'.repeat(25)) ?? '', /maksimal 24/);
+  assert.match(validateUsername('Rina') ?? '', /huruf kecil/);
+  assert.match(validateUsername('a/b') ?? '', /huruf kecil/);
+  assert.match(validateUsername('a b c') ?? '', /huruf kecil/);
+});
+
+test('authErrorMessage menerjemahkan galat umum dan punya cadangan', () => {
+  assert.equal(authErrorMessage({ message: 'Invalid login credentials' }, 'login'), 'Email atau password salah.');
+  assert.match(authErrorMessage({ message: 'User already registered' }, 'register'), /sudah terdaftar/);
+  assert.match(authErrorMessage({ message: 'Database error saving new user' }, 'register'), /sudah dipakai/);
+  assert.match(authErrorMessage({ message: 'Failed to fetch' }, 'login'), /koneksi/);
+  assert.match(authErrorMessage({ code: 'weak_password' }, 'register'), /lemah/);
+  assert.match(authErrorMessage(null, 'login'), /Gagal masuk/);
+  assert.match(authErrorMessage({ message: 'aneh' }, 'register'), /Gagal mendaftar/);
 });

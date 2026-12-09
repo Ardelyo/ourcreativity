@@ -9,7 +9,7 @@ import { Cursor } from './components/modern/Cursor';
 import { ScrollProgress } from './components/modern/ScrollProgress';
 import { LoadingMark } from './components/modern/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { AuthProvider } from './components/AuthProvider';
+import { AuthProvider, useAuth } from './components/AuthProvider';
 // Halaman yang dimuat secara eager
 import { Home } from './pages/Home';
 import { Login } from './pages/Auth/Login';
@@ -17,6 +17,7 @@ import { Register } from './pages/Auth/Register';
 
 // Halaman yang dimuat secara lazy (biar enteng pas buka awal)
 const KaryaGaleri = React.lazy(() => import('./pages/KaryaGaleri'));
+const KaryaDetail = React.lazy(() => import('./pages/KaryaDetail'));
 const EdisiIndex = React.lazy(() => import('./pages/Edisi').then(module => ({ default: module.EdisiIndex })));
 const EdisiDetail = React.lazy(() => import('./pages/Edisi').then(module => ({ default: module.EdisiDetail })));
 const NotFound = React.lazy(() => import('./pages/NotFound'));
@@ -27,7 +28,7 @@ const Pengumuman = React.lazy(() => import('./pages/Pengumuman'));
 const Gabung = React.lazy(() => import('./pages/Gabung'));
 const Studio = React.lazy(() => import('./pages/Studio').then(module => ({ default: module.Studio })));
 const Settings = React.lazy(() => import('./pages/Settings').then(module => ({ default: module.Settings })));
-const Profile = React.lazy(() => import('./pages/Profile').then(module => ({ default: module.Profile })));
+const Profil = React.lazy(() => import('./pages/Profil'));
 
 
 import { MotionPage } from './components/MotionPage';
@@ -40,6 +41,12 @@ const AdminUsers = React.lazy(() => import('./pages/Admin/Users').then(module =>
 const AdminContent = React.lazy(() => import('./pages/Admin/Content').then(module => ({ default: module.Content })));
 const AdminAnnouncements = React.lazy(() => import('./pages/Admin/Announcements').then(module => ({ default: module.Announcements })));
 const AdminSettings = React.lazy(() => import('./pages/Admin/Settings').then(module => ({ default: module.Settings })));
+
+// Moderator tidak punya dasbor: langsung ke antrean konten.
+const AdminHome = () => {
+  const { profile } = useAuth();
+  return profile?.role === 'admin' ? <AdminDashboard /> : <Navigate to="/admin/content" replace />;
+};
 
 import { LoadingTimeoutProvider, useLoadingStatus } from './components/LoadingTimeoutProvider';
 import { SystemLogProvider } from './components/SystemLogProvider';
@@ -94,6 +101,7 @@ const AnimatedRoutes = () => {
               <Route path="/register" element={<MotionPage><Register /></MotionPage>} />
               <Route path="/karya" element={<MotionPage><KaryaGaleri /></MotionPage>} />
               <Route path="/karya/arsip" element={<Navigate to="/karya" replace />} />
+              <Route path="/karya/:id" element={<MotionPage><KaryaDetail /></MotionPage>} />
               <Route path="/edisi" element={<MotionPage><EdisiIndex /></MotionPage>} />
               <Route path="/edisi/:key" element={<MotionPage><EdisiDetail /></MotionPage>} />
               <Route path="/tim" element={<MotionPage><Tim /></MotionPage>} />
@@ -115,19 +123,20 @@ const AnimatedRoutes = () => {
               <Route path="/division/coding" element={<Navigate to="/edisi/kode" replace />} />
               <Route path="/studio" element={<MotionPage><Studio /></MotionPage>} />
               <Route path="/settings" element={<MotionPage><Settings /></MotionPage>} />
-              <Route path="/profile/:username" element={<MotionPage><Profile /></MotionPage>} />
+              <Route path="/profile/:username" element={<MotionPage><Profil /></MotionPage>} />
 
               {/* Rute Admin */}
               <Route path="/admin" element={
-                <AdminGuard>
+                <AdminGuard roles={['admin', 'moderator']}>
                   <AdminLayout />
                 </AdminGuard>
               }>
-                <Route index element={<AdminDashboard />} />
-                <Route path="users" element={<AdminUsers />} />
+                <Route index element={<AdminHome />} />
+                <Route path="users" element={<AdminGuard><AdminUsers /></AdminGuard>} />
+                {/* Antrean konten boleh dipegang moderator; sisanya khusus admin. */}
                 <Route path="content" element={<AdminContent />} />
-                <Route path="announcements" element={<AdminAnnouncements />} />
-                <Route path="settings" element={<AdminSettings />} />
+                <Route path="announcements" element={<AdminGuard><AdminAnnouncements /></AdminGuard>} />
+                <Route path="settings" element={<AdminGuard><AdminSettings /></AdminGuard>} />
               </Route>
               <Route path="*" element={<MotionPage><NotFound /></MotionPage>} />
             </Routes>
@@ -160,7 +169,7 @@ const GlobalHaptics = () => {
   return null;
 };
 
-const LEGACY_PREFIXES = ['/login', '/register', '/studio', '/settings', '/profile', '/admin'];
+const LEGACY_PREFIXES = ['/studio', '/settings', '/admin'];
 
 const AppContent = () => {
   const { pathname } = useLocation();

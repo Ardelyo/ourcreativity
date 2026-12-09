@@ -78,6 +78,9 @@ export const WorkLightbox: React.FC<Props> = ({ items, index, numbers, onClose, 
             </>
           )}
         </dl>
+        <Link to={`/karya/${w.id}`} className="oc-link inline-flex w-fit items-center gap-1.5 border-b border-[#0E0E0F] pb-0.5 font-display text-[15px] font-semibold tracking-tight">
+          Buka halaman karya <span aria-hidden>↗</span>
+        </Link>
         <div className="mt-auto flex gap-5">
           <button type="button" onClick={() => onStep(-1)} className="border-b border-[#0E0E0F] pb-0.5">← Sebelumnya</button>
           <button type="button" onClick={() => onStep(1)} className="border-b border-[#0E0E0F] pb-0.5">Berikutnya →</button>

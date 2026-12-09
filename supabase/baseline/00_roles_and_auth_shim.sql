@@ -21,20 +21,21 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authen
 
 CREATE SCHEMA IF NOT EXISTS auth;
 
--- Dibaca dari klaim JWT yang di-set PostgREST per request.
+-- Dibaca dari klaim JWT yang di-set PostgREST per request. nullif(...,'') seperti definisi Supabase:
+-- setelah transaksi dengan set_config lokal selesai, setting bernilai '' (bukan NULL) dan ''::jsonb gagal.
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
 LANGUAGE sql STABLE AS $$
   SELECT nullif(
-    coalesce(current_setting('request.jwt.claim.sub', true),
-             (current_setting('request.jwt.claims', true)::jsonb ->> 'sub')),
+    coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
+             (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')),
     '')::uuid
 $$;
 
 CREATE OR REPLACE FUNCTION auth.role() RETURNS text
 LANGUAGE sql STABLE AS $$
   SELECT nullif(
-    coalesce(current_setting('request.jwt.claim.role', true),
-             (current_setting('request.jwt.claims', true)::jsonb ->> 'role')),
+    coalesce(nullif(current_setting('request.jwt.claim.role', true), ''),
+             (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')),
     '')::text
 $$;
 
@@ -43,6 +44,10 @@ LANGUAGE sql STABLE AS $$
   SELECT coalesce(nullif(current_setting('request.jwt.claim', true), ''),
                   nullif(current_setting('request.jwt.claims', true), ''))::jsonb
 $$;
+
+-- Seperti Supabase: peran API boleh memanggil auth.uid()/role()/jwt() (dipakai policy dan nilai bawaan kolom).
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.uid(), auth.role(), auth.jwt() TO anon, authenticated, service_role;
 
 -- Catatan: tabel auth.users dan auth.identities dibuat oleh migrasi GoTrue sendiri
 -- (jalankan GoTrue sekali terhadap database kosong SEBELUM 01_baseline_schema.sql).

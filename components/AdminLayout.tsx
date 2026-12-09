@@ -9,15 +9,17 @@ import { motion } from 'framer-motion';
 
 export const AdminLayout = () => {
     const location = useLocation();
-    const { signOut } = useAuth();
+    const { signOut, profile } = useAuth();
 
-    const menuItems = [
+    const allItems = [
         { icon: LayoutDashboard, label: 'Beranda', path: '/admin' },
         { icon: Users, label: 'Pengguna', path: '/admin/users' },
         { icon: FileText, label: 'Konten', path: '/admin/content' },
         { icon: Megaphone, label: 'Pengumuman', path: '/admin/announcements' },
         { icon: Settings, label: 'Pengaturan', path: '/admin/settings' },
     ];
+    // Moderator hanya melihat antrean konten.
+    const menuItems = profile?.role === 'admin' ? allItems : allItems.filter((i) => i.path === '/admin/content');
 
     const isActive = (path: string) => {
         if (path === '/admin') return location.pathname === '/admin';

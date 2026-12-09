@@ -10,6 +10,17 @@ export interface WorkRow {
   image_url: string | null;
   thumbnail_url: string | null;
   created_at: string;
+  /** Kolom opsional: hanya dibaca oleh halaman detail (lihat hooks/useWork.ts). */
+  description?: string | null;
+  content?: string | null;
+  code_language?: string | null;
+  embed_url?: string | null;
+  link?: string | null;
+  tags?: string[] | null;
+  slides?: { content?: string }[] | null;
+  /** 'pending' | 'published' | 'rejected'. Tidak ada sebelum migrasi 20261209 diterapkan. */
+  status?: string | null;
+  moderation_note?: string | null;
   /** Hanya ada pada data demo lokal (lihat docs/DESAIN_MODERNIS.md). */
   edisi?: string;
   username?: string | null;
@@ -23,7 +34,29 @@ export const DIVISION_TO_EDISI: Record<string, string> = {
   writing: 'tulis',
   coding: 'kode',
   meme: 'meme',
+  photography: 'foto',
+  illustration: 'ilus',
 };
+
+/** Tag yang menandai karya hasil kurasi Instagram (bukan unggahan anggota). */
+export const KURASI_TAG = 'katalog-ig';
+
+/** Kode galat Postgres "kolom tidak ada": migrasi 20261209 (works.status) belum diterapkan. */
+export const isMissingColumn = (error: { code?: string; message?: string } | null | undefined): boolean =>
+  !!error && (error.code === '42703' || /column .*status.* does not exist/i.test(error.message ?? ''));
+
+export const isKurasi = (row: Pick<WorkRow, 'tags'>): boolean => !!row.tags?.includes(KURASI_TAG);
+
+/** Pilihan edisi untuk formulir (nilai = kolom works.division). Satu sumber untuk Studio, edit karya, dan filter. */
+export const DIVISI_OPTIONS: { id: string; label: string }[] = [
+  { id: 'graphics', label: 'Desain Grafis' },
+  { id: 'illustration', label: 'Ilustrasi' },
+  { id: 'photography', label: 'Fotografi' },
+  { id: 'video', label: 'Video Editing' },
+  { id: 'writing', label: 'Karya Tulis' },
+  { id: 'coding', label: 'Koding' },
+  { id: 'meme', label: 'Meme' },
+];
 
 export const edisiOf = (division: string): string => DIVISION_TO_EDISI[division] ?? 'grafis';
 
@@ -45,6 +78,9 @@ export interface PublicWork {
   /** URL video bila karya bertipe video dan berkas aslinya bisa diputar. */
   video: string | null;
   createdAt: string;
+  /** 'kurasi' = diimpor dari Instagram oleh pengurus; 'anggota' = diunggah anggota lewat Studio. */
+  asal: 'kurasi' | 'anggota';
+  status: 'pending' | 'published' | 'rejected';
 }
 
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i;
@@ -76,6 +112,8 @@ export const toPublicWork = (row: WorkRow, username: string | null): PublicWork 
   full: row.image_url && !isVideoUrl(row.image_url) ? row.image_url.trim() : null,
   video: isVideoUrl(row.image_url) ? row.image_url : null,
   createdAt: row.created_at,
+  asal: isKurasi(row) ? 'kurasi' : 'anggota',
+  status: row.status === 'pending' || row.status === 'rejected' ? row.status : 'published',
   };
 };
 
@@ -95,3 +133,18 @@ const RATIOS = [0.8, 1, 1.25, 0.75, 1.5, 0.9];
 export const ratioFor = (id: string): number => RATIOS[hashString(id) % RATIOS.length];
 
 export const formatNo = (n: number): string => String(n).padStart(3, '0');
+
+/** ID video YouTube dari tautan watch, youtu.be, shorts, atau embed. null bila bukan YouTube. */
+export const youtubeId = (url: string | null | undefined): string | null => {
+  if (!url) return null;
+  const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+};
+
+/** Daftar URL gambar sebuah karya bergambar: semua slide bila ada, jika tidak gambar utamanya. */
+export const slideImages = (row: Pick<WorkRow, 'slides' | 'image_url'>): string[] => {
+  const fromSlides = (row.slides ?? []).map((s) => s?.content?.trim() ?? '').filter((u) => /^(https?:)?\/\//.test(u) || u.startsWith('/'));
+  if (fromSlides.length) return fromSlides;
+  const img = row.image_url?.trim();
+  return img && !isVideoUrl(img) ? [img] : [];
+};

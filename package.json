@@ -1,14 +1,15 @@
 {
   "name": "ourcreativity",
   "private": true,
-  "version": "5.0.0",
+  "version": "6.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "test:db": "node tests/db/rls.mjs"
   },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",
@@ -47,6 +48,7 @@
     "web-haptics": "^0.0.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^10.0.1",
     "@types/gsap": "^1.20.2",
     "@types/node": "^22.14.0",

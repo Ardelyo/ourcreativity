@@ -34,16 +34,11 @@ import { LogEntry } from '@/components/CreationStudio/ControlCenter/LogContainer
 import { useSystemLog } from '@/components/SystemLogProvider';
 import { MobileStudio } from '@/components/CreationStudio/Mobile/MobileStudio';
 import { sanitizeHtml } from '../lib/sanitize';
+import { DIVISI_OPTIONS } from '../lib/works';
 
 type Division = 'graphics' | 'tech' | 'music' | 'writing' | 'meme' | 'video';
 
-const DIVISIONS = [
-    { id: 'graphics', name: 'Divisi Grafis' },
-    { id: 'video', name: 'Divisi Video' },
-    { id: 'writing', name: 'Divisi Tulisan' },
-    { id: 'coding', name: 'Divisi Coding' },
-    { id: 'meme', name: 'Divisi Meme' },
-];
+const DIVISIONS = DIVISI_OPTIONS.map((d) => ({ id: d.id, name: d.label }));
 
 const DEFAULT_PROJECT_FILES = [
     {

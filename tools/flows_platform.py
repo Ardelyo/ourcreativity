@@ -67,6 +67,9 @@ def rest_hook(c):
         wid = eq(q, "id")
         if wid:
             rows = [r for r in rows if r["id"] == wid]
+        aid = eq(q, "author_id")
+        if aid:
+            rows = [r for r in rows if r["author_id"] == aid]
         if method == "HEAD":
             return route.fulfill(status=200, headers=dict(CORS, **{"content-range": f"*/{len(rows)}"})) or True
         if method == "GET":
@@ -152,9 +155,13 @@ with sync_playwright() as p:
     pg.wait_for_selector("iframe", timeout=8000)
     sb = pg.locator("iframe").first.get_attribute("sandbox") or ""
     check("detail kode: iframe tersandbox allow-scripts TANPA allow-same-origin", sb.strip() == "allow-scripts", repr(sb))
-    pg.get_by_role("button", name=re.compile(r"Kode")).first.click()
-    pg.wait_for_timeout(500)
-    check("detail kode: tombol Kode menampilkan sumber", pg.locator("iframe").count() == 0)
+    pg.get_by_role("button", name="[ Kode ]").click()
+    try:
+        pg.locator("iframe").wait_for(state="detached", timeout=5000)
+        gone = True
+    except Exception:
+        gone = False
+    check("detail kode: tombol Kode menampilkan sumber", gone and pg.get_by_role("button", name="[ Kode ]").get_attribute("aria-pressed") == "true")
     ctx.close()
 
     st, ctx, pg = make(b)
@@ -337,6 +344,65 @@ with sync_playwright() as p:
     pg.goto(f"{BASE}/karya/{WID(1)}", wait_until="load")
     pg.wait_for_selector("h1:has-text('Puisi Hujan')", timeout=8000)
     check("HP: detail karya tanpa luapan horizontal", pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
+    ctx.close()
+
+    # ============================================================ 9. LOGIN DAN DAFTAR BERTEMA KATALOG
+    st, ctx, pg = make(b, viewport=(390, 844))
+    pg.goto(BASE + "/login", wait_until="load")
+    pg.wait_for_selector("h1", timeout=8000)
+    check("login: memakai shell Katalog (nav modern, bukan nav gelap lama)", pg.locator("header.oc-nav").count() == 1 and pg.evaluate("getComputedStyle(document.body.firstElementChild).backgroundColor") != "rgb(3, 3, 3)")
+    check("login: tanpa luapan horizontal di HP", pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
+    check("login: kolom email/password punya label terhubung", pg.get_by_label("Email").count() == 1 and pg.get_by_label("Password").count() == 1)
+    ctx.close()
+
+    st, ctx, pg = make(b)
+    pg.goto(BASE + "/register", wait_until="load")
+    pg.fill("#reg-username", "Rina Besar")
+    pg.fill("#reg-email", "rina@example.invalid")
+    pg.fill("#reg-password", "rahasia1")
+    pg.get_by_role("button", name="Buat akun").click()
+    pg.wait_for_selector("[role=alert]", timeout=4000)
+    check("daftar: username tidak valid ditolak di klien dengan pesan jelas, tanpa memanggil server",
+          "huruf kecil" in pg.inner_text("[role=alert]") and not calls(st, "POST", "/auth/v1/signup"))
+    pg.fill("#reg-username", "rina_01")
+    pg.get_by_role("button", name="Buat akun").click()
+    pg.wait_for_timeout(1500)
+    sign = calls(st, "POST", "/auth/v1/signup")
+    check("daftar: signup terkirim dengan username dan email yang dirapikan", bool(sign) and json.loads(sign[0]["body"]).get("data", {}).get("username") == "rina_01", str(sign[:1]))
+    check("daftar: tanpa alert() bawaan browser", not pg.dialogs, str(pg.dialogs))
+    ctx.close()
+
+    # ============================================================ 10. PROFIL / PORTOFOLIO
+    st, ctx, pg = make(b)  # pengunjung anonim membuka profil pending_uji (punya karya menunggu + ditolak, tidak ada yang terbit)
+    pg.goto(f"{BASE}/profile/member_uji", wait_until="load")
+    pg.wait_for_selector("h1:has-text('@member_uji')", timeout=8000)
+    pg.wait_for_selector("a[aria-label^='Buka karya']", timeout=8000)
+    names = pg.locator("a[aria-label^='Buka karya']").evaluate_all("els => els.map(e => e.getAttribute('aria-label'))")
+    check("profil: pengunjung hanya melihat karya terbit milik anggota itu", all("Masih Menunggu" not in n and "Sudah Ditolak" not in n and "Punya Orang Lain" not in n for n in names) and len(names) >= 4, str(names))
+    check("profil: tanpa tombol Edit/Unggah untuk pengunjung", pg.get_by_role("button", name="Edit").count() == 0 and pg.get_by_role("link", name="Unggah karya").count() == 0)
+    check("profil: tanpa pageerror", not pg.errors, str(pg.errors[:1]))
+    pg.get_by_role("link", name=re.compile("Buka karya Puisi Hujan")).click()
+    pg.wait_for_selector("h1:has-text('Puisi Hujan')", timeout=8000)
+    check("profil: klik karya membuka halaman detailnya", "/karya/" in pg.url, pg.url)
+    ctx.close()
+
+    st, ctx, pg = make(b, uid=PENDING_ID)
+    pg.goto(f"{BASE}/profile/pending_uji", wait_until="load")
+    pg.wait_for_selector("h1:has-text('@pending_uji')", timeout=8000)
+    pg.wait_for_selector("a[aria-label='Buka karya Masih Menunggu']", timeout=8000)
+    body = pg.inner_text("body")
+    check("profil: pemilik melihat karya menunggu dan ditolak dengan lencana status", "Menunggu" in body and "Ditolak" in body and pg.locator("a[aria-label='Buka karya Sudah Ditolak']").count() == 1)
+    check("profil: pemilik melihat spanduk karya belum tampil di Katalog", "belum tampil di Katalog" in body)
+    pg.get_by_role("button", name="Edit").first.click()
+    pg.get_by_role("dialog", name="Edit karya").wait_for(timeout=3000)
+    opts = pg.locator("dialog, [role=dialog] select option").evaluate_all("els => els.map(e => e.value)")
+    check("profil: dialog edit memakai id divisi yang sama dengan Katalog (bukan web-design/graphic)", "graphics" in opts and "coding" in opts and "web-design" not in opts and "graphic" not in opts, str(opts))
+    ctx.close()
+
+    st, ctx, pg = make(b)
+    pg.goto(f"{BASE}/profile/tidak_ada", wait_until="load")
+    pg.wait_for_selector("text=Profil tidak ditemukan", timeout=8000)
+    check("profil: username tak dikenal -> halaman 'tidak ditemukan' tanpa crash", not pg.errors, str(pg.errors[:1]))
     ctx.close()
 
     b.close()

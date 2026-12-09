@@ -47,6 +47,17 @@ export const isMissingColumn = (error: { code?: string; message?: string } | nul
 
 export const isKurasi = (row: Pick<WorkRow, 'tags'>): boolean => !!row.tags?.includes(KURASI_TAG);
 
+/** Pilihan edisi untuk formulir (nilai = kolom works.division). Satu sumber untuk Studio, edit karya, dan filter. */
+export const DIVISI_OPTIONS: { id: string; label: string }[] = [
+  { id: 'graphics', label: 'Desain Grafis' },
+  { id: 'illustration', label: 'Ilustrasi' },
+  { id: 'photography', label: 'Fotografi' },
+  { id: 'video', label: 'Video Editing' },
+  { id: 'writing', label: 'Karya Tulis' },
+  { id: 'coding', label: 'Koding' },
+  { id: 'meme', label: 'Meme' },
+];
+
 export const edisiOf = (division: string): string => DIVISION_TO_EDISI[division] ?? 'grafis';
 
 export interface PublicWork {

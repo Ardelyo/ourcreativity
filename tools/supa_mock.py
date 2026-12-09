@@ -148,6 +148,8 @@ def supa_handler(state, rest_hook=None):
                                          "expires_at": int(time.time()) + 3600, "refresh_token": "r", "user": user})
         if path == "/auth/v1/user":
             return json_resp(route, 200, {"id": uid or MEMBER_ID, "aud": "authenticated", "email": "uji@example.invalid", "app_metadata": {}, "user_metadata": {}, "created_at": "2026-01-01T00:00:00Z"})
+        if path == "/auth/v1/signup" and method == "POST":
+            return json_resp(route, 200, {"id": "66666666-6666-4666-8666-666666666666", "aud": "authenticated", "email": "uji@example.invalid", "app_metadata": {}, "user_metadata": {}, "created_at": "2026-01-01T00:00:00Z"})
         if path == "/auth/v1/logout":
             return route.fulfill(status=204, headers=CORS)
 
@@ -171,6 +173,9 @@ def supa_handler(state, rest_hook=None):
                 target = idq[3:] if idq.startswith("eq.") else None
                 if method == "GET":
                     rows = list(state["profiles"].values())
+                    uname = (q.get("username") or [""])[0]
+                    if uname.startswith("eq."):
+                        rows = [r for r in rows if r.get("username") == uname[3:]]
                     if target:
                         rows = [r for r in rows if r["id"] == target]
                     if "eq.false" in (q.get("is_approved") or []):

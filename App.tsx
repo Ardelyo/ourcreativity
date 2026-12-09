@@ -28,7 +28,7 @@ const Pengumuman = React.lazy(() => import('./pages/Pengumuman'));
 const Gabung = React.lazy(() => import('./pages/Gabung'));
 const Studio = React.lazy(() => import('./pages/Studio').then(module => ({ default: module.Studio })));
 const Settings = React.lazy(() => import('./pages/Settings').then(module => ({ default: module.Settings })));
-const Profile = React.lazy(() => import('./pages/Profile').then(module => ({ default: module.Profile })));
+const Profil = React.lazy(() => import('./pages/Profil'));
 
 
 import { MotionPage } from './components/MotionPage';
@@ -123,7 +123,7 @@ const AnimatedRoutes = () => {
               <Route path="/division/coding" element={<Navigate to="/edisi/kode" replace />} />
               <Route path="/studio" element={<MotionPage><Studio /></MotionPage>} />
               <Route path="/settings" element={<MotionPage><Settings /></MotionPage>} />
-              <Route path="/profile/:username" element={<MotionPage><Profile /></MotionPage>} />
+              <Route path="/profile/:username" element={<MotionPage><Profil /></MotionPage>} />
 
               {/* Rute Admin */}
               <Route path="/admin" element={
@@ -169,7 +169,7 @@ const GlobalHaptics = () => {
   return null;
 };
 
-const LEGACY_PREFIXES = ['/login', '/register', '/studio', '/settings', '/profile', '/admin'];
+const LEGACY_PREFIXES = ['/studio', '/settings', '/admin'];
 
 const AppContent = () => {
   const { pathname } = useLocation();

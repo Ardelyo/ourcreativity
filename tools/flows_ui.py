@@ -40,7 +40,7 @@ with sync_playwright() as p:
     pg.click("button[type=submit]")
     pg.wait_for_timeout(1500)
     check("login gagal: pesan galat tampil, tetap di /login",
-          "Invalid login credentials" in pg.inner_text("body") and pg.url.endswith("/login"), pg.url)
+          "Email atau password salah" in pg.inner_text("body") and pg.url.endswith("/login"), pg.url)
     check("login gagal: tidak ada sesi tersimpan", not pg.evaluate(f"!!localStorage.getItem('sb-{REF}-auth-token')"))
     ctx.close()
 

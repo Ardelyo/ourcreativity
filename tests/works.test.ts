@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { validateUsername, authErrorMessage } from '../lib/authErrors';
 import { pickImage, isVideoUrl, toPublicWork, ratioFor, formatNo, hashString, edisiOf, isMissingColumn, youtubeId, slideImages } from '../lib/works';
 
 test('pickImage memilih thumbnail, lalu image_url, dan menolak berkas video', () => {
@@ -81,4 +82,24 @@ test('slideImages memakai semua slide, jatuh ke gambar utama, dan membuang berka
   assert.deepEqual(slideImages({ slides: [], image_url: 'https://x/c.jpg' }), ['https://x/c.jpg']);
   assert.deepEqual(slideImages({ slides: null, image_url: 'https://x/c.mp4' }), []);
   assert.deepEqual(slideImages({ slides: [{ content: 'javascript:alert(1)' }], image_url: null }), []);
+});
+
+test('validateUsername menerima handle yang aman dipakai di URL dan menolak sisanya', () => {
+  assert.equal(validateUsername('rina_01'), null);
+  assert.equal(validateUsername('a.b'), null);
+  assert.match(validateUsername('ab') ?? '', /minimal 3/);
+  assert.match(validateUsername('x'.repeat(25)) ?? '', /maksimal 24/);
+  assert.match(validateUsername('Rina') ?? '', /huruf kecil/);
+  assert.match(validateUsername('a/b') ?? '', /huruf kecil/);
+  assert.match(validateUsername('a b c') ?? '', /huruf kecil/);
+});
+
+test('authErrorMessage menerjemahkan galat umum dan punya cadangan', () => {
+  assert.equal(authErrorMessage({ message: 'Invalid login credentials' }, 'login'), 'Email atau password salah.');
+  assert.match(authErrorMessage({ message: 'User already registered' }, 'register'), /sudah terdaftar/);
+  assert.match(authErrorMessage({ message: 'Database error saving new user' }, 'register'), /sudah dipakai/);
+  assert.match(authErrorMessage({ message: 'Failed to fetch' }, 'login'), /koneksi/);
+  assert.match(authErrorMessage({ code: 'weak_password' }, 'register'), /lemah/);
+  assert.match(authErrorMessage(null, 'login'), /Gagal masuk/);
+  assert.match(authErrorMessage({ message: 'aneh' }, 'register'), /Gagal mendaftar/);
 });

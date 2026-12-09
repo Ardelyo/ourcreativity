@@ -1,7 +1,7 @@
 
 export type Medium = 'visual' | 'narasi' | 'kode' | 'sinema';
 export type WorkType = 'image' | 'video' | 'text' | 'code' | 'meme' | 'slide';
-export type DivisionId = 'graphics' | 'video' | 'writing' | 'coding' | 'meme';
+export type DivisionId = 'graphics' | 'illustration' | 'photography' | 'video' | 'writing' | 'coding' | 'meme';
 
 export interface SlideContent {
     id: string;

@@ -1,3 +1,5 @@
+import { typoCard } from './typoCard';
+
 // Model karya untuk tampilan publik (landing + galeri Karya). Murni, tanpa efek samping, supaya mudah diuji.
 
 export interface WorkRow {
@@ -71,7 +73,7 @@ export interface PublicWork {
   type: string;
   /** Tautan ke sumber asli (post Instagram), bila ada. */
   source: string | null;
-  /** Gambar yang aman dipasang di <img>, atau null bila karya tidak punya pratinjau gambar. */
+  /** Gambar yang aman dipasang di <img>. Karya tulisan dan kode tanpa gambar memakai kartu tipografi (lib/typoCard.ts); null bila tak ada pratinjau. */
   image: string | null;
   /** Gambar resolusi penuh untuk lightbox (image_url), atau null bila bukan gambar. */
   full: string | null;
@@ -108,7 +110,7 @@ export const toPublicWork = (row: WorkRow, username: string | null): PublicWork 
   edisi: row.edisi || edisiOf(division),
   source: row.source ?? null,
   type: row.type || 'image',
-  image: pickImage(row),
+  image: pickImage(row) ?? (row.type === 'text' ? typoCard(row.title?.trim() || '', 'tulis') : row.type === 'code' ? typoCard(row.title?.trim() || '', 'kode') : null),
   full: row.image_url && !isVideoUrl(row.image_url) ? row.image_url.trim() : null,
   video: isVideoUrl(row.image_url) ? row.image_url : null,
   createdAt: row.created_at,
@@ -137,7 +139,7 @@ export const formatNo = (n: number): string => String(n).padStart(3, '0');
 /** ID video YouTube dari tautan watch, youtu.be, shorts, atau embed. null bila bukan YouTube. */
 export const youtubeId = (url: string | null | undefined): string | null => {
   if (!url) return null;
-  const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1] : null;
 };
 

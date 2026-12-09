@@ -11,7 +11,7 @@ import base64, http.server, json, mimetypes, os, re, socketserver, struct, sys, 
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-root = Path(sys.argv[1] if len(sys.argv) > 1 else ".") / "dist"
+root = Path(sys.argv[1] if len(sys.argv) > 1 else ".") / os.environ.get("OC_DIST", "dist")
 REF = os.environ.get("TEST_SUPABASE_REF", "dummy")
 fails = []
 

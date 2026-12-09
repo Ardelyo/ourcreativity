@@ -8,6 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Belum dirilis]
 
+### Studio baru dan seluruh situs bertema Katalog (v6.2)
+
+- **Studio ditulis ulang** (`/studio`), satu ruang kerja untuk empat jenis karya, dengan satu draf yang menyimpan semuanya (pindah tab tidak menghilangkan pekerjaan):
+  - **Tulis:** TipTap dengan gaya baca yang sama seperti halaman karya, hitung kata dan waktu baca.
+  - **Kode:** CodeMirror 6 (MIT; jauh lebih ringan dan ramah sentuh dibanding Monaco), berkas HTML/CSS/JS, hasil langsung di iframe tersandbox. Di HP: tab Kode dan Hasil.
+  - **Kanvas:** Fabric.js (MIT) untuk poster, ilustrasi, meme, dan slide: teks, bentuk, gambar, pensil, warna, urung/ulang, urutan lapisan, sampai 10 halaman, rasio 1:1, 4:5, 9:16, 16:9, templat Poster/Kutipan/Meme, diekspor WebP resolusi penuh.
+  - **Unggah:** foto, **video berkas (sampai 50 MB, kini didukung)**, atau tautan YouTube. Tipe dan ukuran dicek sebelum mengunggah sesuai allowlist bucket; sampul video diambil di browser tanpa ffmpeg.
+  - Draf otomatis di perangkat, daftar draf, draf lama (v2) dimigrasi, peringatan sebelum menutup, Ctrl+S, daftar kesiapan terbit yang hidup, dialog terbit dengan kemajuan dan pesan galat yang jelas (draf tetap aman), tanpa `alert()`.
+  - Editor berat dimuat saat dibutuhkan (kode Studio 85 kB; CodeMirror, TipTap, Fabric dimuat per mode).
+- **Admin dan Pengaturan bertema Katalog:** rel samping/menu lembar HP, dasbor dengan angka besar (panel "Status Server" palsu dan "+100%" dihapus), tabel pengguna yang menumpuk di HP, pengumuman dengan sakelar "Tampilkan di situs", semua konfirmasi lewat dialog bersama. Pengaturan: Profil, Akun, Preferensi.
+- **Seluruh situs satu kerangka:** nav dan footer gelap lama dihapus; `Studio` dan `Admin` membawa kerangkanya sendiri.
+- **Sistem gerak bersama** di `index.css` (`oc-fade-up`, `oc-press`, `oc-lift`, `oc-fill`, dialog muncul/lembar bawah), semua menghormati `prefers-reduced-motion`; komponen `Dialog` (fokus terkunci, Esc, lembar bawah di HP), `Button`, `Tag`, `Rise`.
+- **Karya tulisan dan kode kini tampil di bola, peta, dan galeri** sebagai kartu tipografi (`lib/typoCard.ts`).
+- **Daftar:** persetujuan Aturan Komunitas wajib (dicatat di metadata akun) dan halaman baru **/aturan** (bahasa Indonesia, ditaut dari footer); tidak lagi memanggil ui-avatars.com.
+- `tools/retitle_works.mjs`: mengganti judul impor bernomor ("Karya 001") dari CSV buatan pengurus (simulasi dulu).
+- **Perbaikan:** crash editor tulisan saat memuat ulang dengan draf tersimpan, dan rantai pembaruan React (#185) pada ketikan cepat, keduanya ditemukan uji alur dan diperbaiki.
+- **Dihapus:** Studio lama (`components/CreationStudio`, 4.200 baris), `Navbar`, `Footer`, `MediaUploader`, `useMediaUpload`, kompresi video ffmpeg; dependensi `@ffmpeg/*`, `@monaco-editor/react`, `html2canvas`, `embla-carousel-react`, dan tiga ekstensi TipTap yang tak terpakai.
+- **Uji:** `tools/flows_studio.py` (alur Studio, 51 pemeriksaan, termasuk HP), unit `lib/studio.ts`, `lib/typoCard.ts`, dan CSV. `tools/platform_mock.py` memisahkan data uji bersama.
+
 ### Platform Katalog (v6.1): moderasi, halaman karya, dan akun bertema Katalog
 
 **Migrasi database wajib** [`20261209_works_moderation.sql`](supabase/migrations/20261209_works_moderation.sql) (belum diterapkan di produksi; terapkan di cabang/staging dulu, lalu produksi SEBELUM deploy frontend ini, lihat docs/RENCANA_PLATFORM.md).

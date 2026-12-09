@@ -9,16 +9,16 @@ Disusun dari audit PR #104 (Katalog v6.0). Dokumen ini mencatat temuan, apa yang
 |---|---|---|
 | A1 | Karya dari akun mana pun langsung tampil di katalog publik (tanpa status, `SELECT USING (true)`) | Selesai: `works.status`, trigger, policy |
 | A2 | Bucket `works` menerima semua tipe berkas (`allowed_mime_types` NULL) | Selesai di migrasi; **cek hasilnya di produksi** |
-| A3 | Studio, Profil, Pengaturan, Admin masih tema gelap lama | Profil, Login, Daftar selesai. Studio, Pengaturan, Admin belum |
+| A3 | Studio, Profil, Pengaturan, Admin masih tema gelap lama | Selesai (v6.2): semua halaman bertema Katalog |
 | A4 | Karya tulisan dan kode tidak punya halaman detail di Katalog | Selesai: `/karya/:id` |
 | A5 | Katalog menyembunyikan suka/komentar, Profil lama masih memakainya | Selesai dengan memilih satu sisi (tanpa fitur sosial); keputusan produk di bawah |
 | A6 | Admin hanya bisa menghapus setelah tayang, dengan `confirm()` Inggris | Selesai: antrean, setujui/tolak, dialog Indonesia, peran moderator |
 | A7 | Menu HP tanpa tautan Studio; `/gabung` tanpa langkah akun | Selesai |
 | A8 | Judul impor bernomor, batas 240 karya, versi 5.0.0, ROADMAP usang, logo 162x90 | Sebagian: batas, versi. Sisanya di bawah |
-| A9 | Studio hanya menerima gambar lewat berkas (video hanya tautan YouTube) | Belum |
+| A9 | Studio hanya menerima gambar lewat berkas (video hanya tautan YouTube) | Selesai (v6.2): video berkas sampai 50 MB |
 | A10 | Anggota tidak bisa menghapus karyanya sendiri | Selesai |
 | A11 | Modal edit karya lama menulis divisi yang tidak dikenal Katalog (`web-design`, `graphic`) sehingga karya salah edisi | Selesai: `EditWorkDialog` |
-| A12 | Daftar memanggil `ui-avatars.com` dengan username (kebocoran kecil ke pihak ketiga); `alert()` saat butuh verifikasi email | `alert()` selesai; avatar pihak ketiga belum diubah |
+| A12 | Daftar memanggil `ui-avatars.com` dengan username (kebocoran kecil ke pihak ketiga); `alert()` saat butuh verifikasi email | Selesai (v6.2) |
 
 ## Urutan rilis (penting)
 
@@ -39,19 +39,19 @@ Rollback: blok `Rollback` di kepala berkas migrasi mengembalikan semua policy, t
 
 ## Sisa pekerjaan
 
-- [ ] Pindahkan Studio, Pengaturan, dan Admin ke tema Katalog (Studio terbesar: 951 baris, pecah per tipe dulu). Admin boleh paling akhir.
-- [ ] Studio: unggah video berkas (A9), tampilkan batas ukuran dan tipe sebelum unggah.
-- [ ] Judul karya impor ("Karya 001") diganti judul/keterangan asli (`tools/import_works.mjs`, simulasi dulu).
-- [ ] Bola dan peta menampilkan karya tulisan/kode sebagai kartu tipografi (sekarang hanya karya bergambar; mereka tetap ada di Daftar dan Profil).
+- [ ] **Judul karya impor** ("Karya 001"): alatnya siap (`tools/retitle_works.mjs`, CSV `link,judul`, simulasi dulu), tetapi isi CSV (caption asli tiap post) harus disusun pengurus.
+- [ ] **Tinjau halaman /aturan** (`pages/Aturan.tsx`): ditulis sebagai ringkasan sehari-hari, bukan nasihat hukum. `TERMS_OF_SERVICE.md` dan `PRIVACY.md` lama berbahasa Inggris dan sudah usang ("fitur unggah masih dikembangkan"); ganti atau hapus.
 - [ ] Logo vektor atau resolusi tinggi; ikon edisi Ilustrasi.
-- [ ] Ganti avatar `ui-avatars.com` dengan inisial buatan sendiri (A12).
-- [ ] Persetujuan Syarat dan Privasi saat Daftar (`TERMS_OF_SERVICE.md`, `PRIVACY.md` sudah ada).
-- [ ] Kebijakan izin karya kurasi: cara menghubungi kreator dan menarik karya.
-- [ ] Uji di HP kelas menengah (FPS bola, bundel Studio 649 kB).
+- [ ] Kebijakan izin karya kurasi: cara menghubungi kreator dan menarik karya (sekarang lewat Kotak Surat).
+- [ ] Uji di HP kelas menengah: FPS bola, dan bundel Studio per mode (CodeMirror 197 kB gzip, TipTap 125 kB gzip, Fabric dimuat saat Kanvas dibuka).
 - [ ] Notifikasi ke pembuat saat karya disetujui atau ditolak (sekarang terlihat di Profil dan halaman karya).
-- [ ] Perbarui `ROADMAP.md` (masih berhenti di Desember 2025).
+- [ ] Studio: batas simpan draf Kanvas di localStorage (5 MB; gambar besar di kanvas bisa penuh, sudah ada pesan). Pertimbangkan IndexedDB.
+- [ ] Studio: kompresi video di browser (WebCodecs/Mediabunny) bila anggota sering memiliki video >50 MB; sekarang diarahkan ke YouTube.
+- [ ] Font kanvas (Archivo, Instrument Serif, JetBrains Mono) dimuat dari Google Fonts seperti situs lain; tanpa jaringan, kanvas memakai huruf cadangan. Pertimbangkan hosting font sendiri.
+- [ ] Pengaturan: username masih bisa diubah (karya menyimpan nama penulis sebagai teks); pertimbangkan dikunci. Sakelar "Preferensi" baru tersimpan di perangkat dan belum dibaca apa pun.
+- [ ] Admin: "Cabut admin" mengubah peran jadi member sehingga moderator yang pernah dijadikan admin kehilangan peran moderator; hapus pengguna hanya menghapus baris profil, bukan akun auth.
 
 ## Cara menguji
 
-- `npm test` (unit), `npm run test:db` (32 skenario RLS di Postgres PGlite), `tools/smoke_ui.py`, `tools/xss_smoke.py`, `tools/flows_ui.py`, `tools/flows_platform.py` (butuh `dist/` dari build dengan `VITE_SUPABASE_URL=https://dummy.supabase.co`). Semua jalan di CI.
+- `npm test` (unit), `npm run test:db` (32 skenario RLS di Postgres PGlite), `tools/smoke_ui.py`, `tools/xss_smoke.py`, `tools/flows_ui.py`, `tools/flows_platform.py`, `tools/flows_studio.py` (butuh `dist/` dari build dengan `VITE_SUPABASE_URL=https://example.supabase.co` dan `TEST_SUPABASE_REF=example`; jangan ada `VITE_DEMO_WORKS=1` di `.env.local` saat membangun). Semua jalan di CI.
 - Yang **tidak** tercakup uji otomatis: perilaku Supabase sungguhan (Auth, Storage, PostgREST) dan performa di perangkat nyata. Uji manual di staging sebelum produksi.

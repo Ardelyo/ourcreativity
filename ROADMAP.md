@@ -1,5 +1,7 @@
 # 🗺️ OurCreativity Roadmap
 
+> **Catatan (Desember 2026):** dokumen ini bertanggal 2025 dan belum diperbarui. Rencana dan status terkini ada di [docs/RENCANA_PLATFORM.md](docs/RENCANA_PLATFORM.md).
+
 > **Status:** Active Development  
 > **Last Updated:** December 2025  
 > **Roadmap Type:** Feature-driven with Luminous Design as foundation

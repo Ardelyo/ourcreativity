@@ -1,22 +1,59 @@
-import React, { useState, useEffect } from 'react';
-import { Save, Loader2, Globe, Shield, Bell, Layout } from 'lucide-react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { Em, LoadingMark, Rise, SectionRule, Tag } from '../../components/modern/ui';
+import { Field, FormError, inputCls } from '../../components/modern/AuthShell';
+import { AdminHeader, MonoButton, Switch, useNotice } from '../../components/admin/ui';
+
+interface Config {
+    site_name: string;
+    tagline: string;
+    maintenance_mode: boolean;
+    registration_open: boolean;
+    auto_approve_works: boolean;
+    allow_comments: boolean;
+}
+
+const DEFAULTS: Config = {
+    site_name: 'OurCreativity',
+    tagline: 'Platform Kreativitas Visual',
+    maintenance_mode: false,
+    registration_open: true,
+    auto_approve_works: false,
+    allow_comments: true
+};
+
+interface ToggleRowProps {
+    title: string;
+    hint: string;
+    checked: boolean;
+    onChange: (v: boolean) => void;
+    tone?: 'yellow' | 'danger';
+    warn?: string;
+}
+
+const ToggleRow: React.FC<ToggleRowProps> = ({ title, hint, checked, onChange, tone, warn }) => (
+    <div className="flex items-center justify-between gap-6 border-b border-[#0E0E0F]/25 py-5">
+        <div className="min-w-0">
+            <h3 className="font-display text-lg font-bold tracking-tight">{title}</h3>
+            <p className="mt-0.5 max-w-[56ch] text-[14px] leading-relaxed text-[#55555A]">{hint}</p>
+            {warn && checked && <p className="mt-2"><Tag tone="danger">{warn}</Tag></p>}
+        </div>
+        <Switch checked={checked} onChange={onChange} label={title} tone={tone} />
+    </div>
+);
 
 export const Settings = () => {
     const [loading, setLoading] = useState(true);
-    const [config, setConfig] = useState<any>({
-        site_name: 'OurCreativity',
-        tagline: 'Platform Kreativitas Visual',
-        maintenance_mode: false,
-        registration_open: true,
-        auto_approve_works: false,
-        allow_comments: true
-    });
+    const [saving, setSaving] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [config, setConfig] = useState<Config>(DEFAULTS);
+    const saved = useRef<string>(JSON.stringify(DEFAULTS));
+    const { notify, node: noticeNode } = useNotice();
 
     // We merge multiple setting keys into one UI for simplicity
     const fetchSettings = async () => {
         setLoading(true);
+        setLoadError(null);
         try {
             const { data, error } = await supabase
                 .from('platform_settings')
@@ -28,11 +65,14 @@ export const Settings = () => {
                 const siteConfig = data.find(item => item.key === 'site_config')?.value || {};
                 const features = data.find(item => item.key === 'features')?.value || {};
 
-                setConfig(prev => ({ ...prev, ...siteConfig, ...features }));
+                const next = { ...DEFAULTS, ...siteConfig, ...features } as Config;
+                saved.current = JSON.stringify(next);
+                setConfig(next);
             }
         } catch (error) {
             console.error('Error fetching settings:', error);
             // Fallback to defaults is handled by initial state
+            setLoadError('Pengaturan belum bisa dimuat. Yang tampil adalah nilai bawaan, jadi jangan simpan sebelum berhasil dimuat.');
         } finally {
             setLoading(false);
         }
@@ -42,11 +82,14 @@ export const Settings = () => {
         fetchSettings();
     }, []);
 
-    const handleChange = (key: string, value: any) => {
+    const handleChange = <K extends keyof Config>(key: K, value: Config[K]) => {
         setConfig(prev => ({ ...prev, [key]: value }));
     };
 
+    const dirty = JSON.stringify(config) !== saved.current;
+
     const handleSave = async () => {
+        setSaving(true);
         try {
             // Split back into categories
             const siteConfig = {
@@ -69,125 +112,59 @@ export const Settings = () => {
                 .from('platform_settings')
                 .upsert({ key: 'features', value: features });
 
-            if (err1 || err2) throw new Error('Failed to save settings');
+            if (err1 || err2) throw new Error('Gagal menyimpan pengaturan');
 
-            alert('Settings saved successfully!');
+            saved.current = JSON.stringify(config);
+            notify('Pengaturan berhasil disimpan.');
         } catch (error) {
             console.error('Error saving:', error);
-            alert('Failed to save settings.');
+            notify('Gagal menyimpan pengaturan. Coba lagi.', 'error');
+        } finally {
+            setSaving(false);
         }
     };
 
-    if (loading) return (
-        <div className="flex flex-col items-center justify-center py-40">
-            <Loader2 className="animate-spin text-rose-500 mb-4" size={40} />
-            <p className="text-gray-500 font-black uppercase tracking-widest text-xs">Membaca konfigurasi...</p>
-        </div>
-    );
+    if (loading) return <LoadingMark label="Membaca konfigurasi" />;
 
     return (
-        <div className="space-y-10 pb-20 max-w-4xl">
-            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
-                    <h1 className="text-4xl font-black tracking-tight mb-2">Pengaturan Sistem</h1>
-                    <p className="text-gray-500 text-lg">Konfigurasi perilaku global dan fitur platform.</p>
-                </motion.div>
-                <button
-                    onClick={handleSave}
-                    className="px-10 py-3 bg-white text-black rounded-2xl font-black uppercase tracking-widest text-xs flex items-center gap-2 hover:bg-rose-500 hover:text-white transition-all shadow-xl shadow-white/5 active:scale-95"
-                >
-                    <Save size={18} /> Simpan Perubahan
-                </button>
-            </header>
-
-            <div className="space-y-8">
-                {/* General Settings - Zen Refinement */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="bg-white/[0.02] border border-white/[0.05] p-10 rounded-[2.5rem] space-y-8"
-                >
-                    <div className="flex items-center gap-4 border-b border-white/[0.03] pb-6">
-                        <div className="w-12 h-12 bg-rose-500/10 rounded-2xl flex items-center justify-center text-rose-500">
-                            <Globe size={24} />
-                        </div>
-                        <h2 className="text-xl font-black tracking-tight uppercase">Identitas Situs</h2>
+        <div className="max-w-4xl">
+            <AdminHeader
+                label="[ Pengaturan ]"
+                title={<>Pengaturan <Em>Sistem</Em></>}
+                lede="Konfigurasi perilaku global dan fitur platform."
+                actions={
+                    <div className="flex items-center gap-3">
+                        {dirty && <span className="oc-pulse font-mono text-[11px] text-[#55555A]">Belum disimpan</span>}
+                        <MonoButton variant="ink" onClick={handleSave} disabled={saving || !dirty}>{saving ? 'Menyimpan…' : 'Simpan perubahan'}</MonoButton>
                     </div>
+                }
+            />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                        <div className="space-y-3">
-                            <label className="text-[10px] font-black text-gray-600 uppercase tracking-widest ml-1">Nama Platform</label>
-                            <input
-                                type="text"
-                                value={config.site_name}
-                                onChange={(e) => handleChange('site_name', e.target.value)}
-                                className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-white focus:border-rose-500/50 outline-none transition-all font-bold"
-                                placeholder="Masukkan nama situs..."
-                            />
-                        </div>
-                        <div className="space-y-3">
-                            <label className="text-[10px] font-black text-gray-600 uppercase tracking-widest ml-1">Tagline Utama</label>
-                            <input
-                                type="text"
-                                value={config.tagline}
-                                onChange={(e) => handleChange('tagline', e.target.value)}
-                                className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-white focus:border-rose-500/50 outline-none transition-all font-bold"
-                                placeholder="Slogan atau deskripsi singkat..."
-                            />
-                        </div>
+            {loadError && <div className="mb-6"><FormError message={loadError} /></div>}
+
+            <div className="grid gap-12">
+                <Rise i={1}>
+                    <SectionRule label="[ Identitas situs ]" />
+                    <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-10">
+                        <Field id="site_name" label="Nama platform">
+                            <input id="site_name" type="text" value={config.site_name} onChange={(e) => handleChange('site_name', e.target.value)} className={inputCls} placeholder="Masukkan nama situs…" />
+                        </Field>
+                        <Field id="tagline" label="Tagline utama">
+                            <input id="tagline" type="text" value={config.tagline} onChange={(e) => handleChange('tagline', e.target.value)} className={inputCls} placeholder="Slogan atau deskripsi singkat…" />
+                        </Field>
                     </div>
-                </motion.div>
+                </Rise>
 
-                {/* Features & Security - Zen Refinement */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 }}
-                    className="bg-white/[0.02] border border-white/[0.05] p-10 rounded-[2.5rem] space-y-8"
-                >
-                    <div className="flex items-center gap-4 border-b border-white/[0.03] pb-6">
-                        <div className="w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center text-blue-500">
-                            <Shield size={24} />
-                        </div>
-                        <h2 className="text-xl font-black tracking-tight uppercase">Fitur & Keamanan</h2>
+                <Rise i={2}>
+                    <SectionRule label="[ Fitur dan keamanan ]" />
+                    <div className="mt-2">
+                        <ToggleRow title="Pendaftaran Terbuka" hint="Izinkan member baru untuk bergabung secara otomatis." checked={config.registration_open} onChange={(v) => handleChange('registration_open', v)} />
+                        <ToggleRow title="Persetujuan Otomatis" hint="Karya langsung tampil tanpa melewati moderasi (kurang aman)." checked={config.auto_approve_works} onChange={(v) => handleChange('auto_approve_works', v)} tone="danger" warn="Moderasi dilewati" />
+                        <ToggleRow title="Mode Pemeliharaan" hint="Kunci akses situs untuk publik selama perbaikan sistem." checked={config.maintenance_mode} onChange={(v) => handleChange('maintenance_mode', v)} tone="danger" warn="Situs terkunci setelah disimpan" />
                     </div>
-
-                    <div className="space-y-6">
-                        <div className="flex items-center justify-between p-8 bg-white/[0.01] rounded-[2rem] border border-white/[0.03] hover:bg-white/[0.03] transition-all group">
-                            <div>
-                                <h3 className="text-lg font-black text-white group-hover:text-rose-500 transition-colors">Pendaftaran Terbuka</h3>
-                                <p className="text-sm text-gray-500 font-medium">Izinkan member baru untuk bergabung secara otomatis.</p>
-                            </div>
-                            <label className="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" checked={config.registration_open} onChange={(e) => handleChange('registration_open', e.target.checked)} className="sr-only peer" />
-                                <div className="w-14 h-7 bg-white/5 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-gray-600 after:rounded-full after:h-[1.35rem] after:w-[1.35rem] after:transition-all peer-checked:bg-emerald-500 peer-checked:after:bg-white"></div>
-                            </label>
-                        </div>
-
-                        <div className="flex items-center justify-between p-8 bg-white/[0.01] rounded-[2rem] border border-white/[0.03] hover:bg-white/[0.03] transition-all group">
-                            <div>
-                                <h3 className="text-lg font-black text-white group-hover:text-rose-500 transition-colors">Persetujuan Otomatis</h3>
-                                <p className="text-sm text-gray-500 font-medium italic">Karya akan langsung tampil tanpa perlu moderasai (Kurang aman).</p>
-                            </div>
-                            <label className="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" checked={config.auto_approve_works} onChange={(e) => handleChange('auto_approve_works', e.target.checked)} className="sr-only peer" />
-                                <div className="w-14 h-7 bg-white/5 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-gray-600 after:rounded-full after:h-[1.35rem] after:w-[1.35rem] after:transition-all peer-checked:bg-rose-500 peer-checked:after:bg-white"></div>
-                            </label>
-                        </div>
-
-                        <div className="flex items-center justify-between p-8 bg-rose-500/[0.02] rounded-[2rem] border border-rose-500/10 hover:bg-rose-500/[0.04] transition-all group">
-                            <div>
-                                <h3 className="text-lg font-black text-white group-hover:text-rose-500 transition-colors">Mode Pemeliharaan</h3>
-                                <p className="text-sm text-gray-500 font-medium">Kunci akses situs untuk publik selama perbaikan sistem.</p>
-                            </div>
-                            <label className="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" checked={config.maintenance_mode} onChange={(e) => handleChange('maintenance_mode', e.target.checked)} className="sr-only peer" />
-                                <div className="w-14 h-7 bg-white/5 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-gray-600 after:rounded-full after:h-[1.35rem] after:w-[1.35rem] after:transition-all peer-checked:bg-rose-500 peer-checked:after:bg-white"></div>
-                            </label>
-                        </div>
-                    </div>
-                </motion.div>
+                </Rise>
             </div>
+            {noticeNode}
         </div>
     );
 };

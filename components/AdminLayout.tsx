@@ -1,94 +1,132 @@
-import React from 'react';
-import { Link, useLocation, Outlet } from 'react-router-dom';
-import {
-    LayoutDashboard, Users, FileText, Megaphone,
-    Settings, LogOut, ArrowLeft
-} from 'lucide-react';
+import React, { useCallback, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
-import { motion } from 'framer-motion';
+import { Dialog, DialogHead } from './modern/Dialog';
+import { useQueueCounts } from './admin/useQueueCounts';
+
+interface NavItem { label: string; path: string }
+
+const ALL_ITEMS: NavItem[] = [
+    { label: 'Beranda', path: '/admin' },
+    { label: 'Pengguna', path: '/admin/users' },
+    { label: 'Konten', path: '/admin/content' },
+    { label: 'Pengumuman', path: '/admin/announcements' },
+    { label: 'Pengaturan', path: '/admin/settings' },
+];
+
+const Wordmark: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => (
+    <Link to="/" onClick={onNavigate} className="group/logo flex items-center gap-2.5 font-display text-[15px] font-bold tracking-tight">
+        <img src="/brand/oc-mark.png" alt="" width={40} height={22} className="h-[22px] w-auto transition-transform duration-500 group-hover/logo:-rotate-12 group-hover/logo:scale-110" />
+        OurCreativity
+    </Link>
+);
+
+interface RailProps {
+    items: NavItem[];
+    isActive: (path: string) => boolean;
+    queue: number;
+    username?: string;
+    onNavigate?: () => void;
+    onSignOut: () => void;
+}
+
+// Daftar menu + tautan bawah. Dipakai sama oleh rel desktop dan lembar menu HP.
+const RailBody: React.FC<RailProps> = ({ items, isActive, queue, username, onNavigate, onSignOut }) => (
+    <>
+        <nav aria-label="Menu pengurus" className="flex-1 overflow-y-auto py-4">
+            <ul className="grid">
+                {items.map((item, i) => {
+                    const on = isActive(item.path);
+                    return (
+                        <li key={item.path} className="oc-fade-up" style={{ ['--i' as string]: i } as React.CSSProperties}>
+                            <Link
+                                to={item.path}
+                                onClick={onNavigate}
+                                aria-current={on ? 'page' : undefined}
+                                className={`oc-touch group flex items-center gap-3 border-y border-transparent px-5 py-3 font-mono text-[11px] transition-colors duration-300 ${on ? 'bg-[#0E0E0F] text-[#EDEDEB]' : 'hover:bg-[#0E0E0F]/[0.06]'}`}
+                            >
+                                <span className={on ? 'text-[#EDEDEB]/60' : 'text-[#55555A]'}>{String(i + 1).padStart(2, '0')}</span>
+                                <span className={`border-b pb-0.5 ${on ? 'border-[#EDEDEB]' : 'border-transparent group-hover:border-[#0E0E0F]'}`}>{item.label}</span>
+                                {item.path === '/admin/content' && queue > 0 && (
+                                    <span aria-label={`${queue} perlu ditinjau`} className="ml-auto inline-flex items-center gap-1.5 bg-[#FFE98A] px-1.5 py-0.5 text-[10px] text-[#0E0E0F]">
+                                        <span aria-hidden className="oc-pulse h-1.5 w-1.5 bg-[#B3261E]" />
+                                        {queue}
+                                    </span>
+                                )}
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
+        <div className="grid gap-3 border-t border-[#0E0E0F] px-5 py-4 font-mono text-[11px]">
+            {username && <span className="truncate text-[#55555A]">Masuk sebagai @{username}</span>}
+            <Link to="/" onClick={onNavigate} className="w-fit border-b border-[#0E0E0F] pb-0.5">← Kembali ke situs</Link>
+            <button type="button" onClick={onSignOut} className="oc-touch w-fit border-b border-transparent pb-0.5 text-left text-[#B3261E] hover:border-[#B3261E]">Keluar</button>
+        </div>
+    </>
+);
 
 export const AdminLayout = () => {
     const location = useLocation();
     const { signOut, profile } = useAuth();
+    const [menuOpen, setMenuOpen] = useState(false);
+    const counts = useQueueCounts();
 
-    const allItems = [
-        { icon: LayoutDashboard, label: 'Beranda', path: '/admin' },
-        { icon: Users, label: 'Pengguna', path: '/admin/users' },
-        { icon: FileText, label: 'Konten', path: '/admin/content' },
-        { icon: Megaphone, label: 'Pengumuman', path: '/admin/announcements' },
-        { icon: Settings, label: 'Pengaturan', path: '/admin/settings' },
-    ];
     // Moderator hanya melihat antrean konten.
-    const menuItems = profile?.role === 'admin' ? allItems : allItems.filter((i) => i.path === '/admin/content');
+    const items = profile?.role === 'admin' ? ALL_ITEMS : ALL_ITEMS.filter((i) => i.path === '/admin/content');
+    const queue = (counts.data?.pending ?? 0) + (counts.data?.reports ?? 0);
+    const roleLabel = profile?.role === 'admin' ? 'Pengurus' : 'Moderator';
 
-    const isActive = (path: string) => {
-        if (path === '/admin') return location.pathname === '/admin';
-        return location.pathname.startsWith(path);
-    };
+    const isActive = (path: string) => (path === '/admin' ? location.pathname === '/admin' : location.pathname.startsWith(path));
+    const closeMenu = useCallback(() => setMenuOpen(false), []);
+    const rail: RailProps = { items, isActive, queue, username: profile?.username, onSignOut: () => { void signOut(); } };
 
     return (
-        <div className="flex min-h-screen bg-[#050505] text-white font-sans selection:bg-rose-500/30">
-            {/* Sidebar - Clean & Zen */}
-            <aside className="w-64 border-r border-white-[0.05] flex flex-col fixed inset-y-0 bg-[#080808] z-50">
-                <div className="p-8 pb-4">
-                    <div className="flex items-center gap-3 mb-8">
-                        <div className="w-9 h-9 bg-gradient-to-tr from-rose-500 to-rose-700 rounded-xl flex items-center justify-center font-bold text-lg shadow-[0_0_20px_rgba(225,29,72,0.3)]">
-                            O
-                        </div>
-                        <div>
-                            <h1 className="font-black tracking-tighter text-lg leading-none">OC.ADMIN</h1>
-                            <span className="text-[9px] uppercase tracking-[0.2em] text-rose-500/80 font-bold">Zen System</span>
-                        </div>
-                    </div>
+        <div className="min-h-screen bg-[#EDEDEB] text-[#0E0E0F] md:grid md:grid-cols-[240px_minmax(0,1fr)]">
+            {/* Rel desktop */}
+            <aside className="hidden border-r border-[#0E0E0F] md:sticky md:top-0 md:flex md:h-screen md:flex-col">
+                <div className="border-b border-[#0E0E0F] px-5 pb-4 pt-6">
+                    <Wordmark />
+                    <div className="mt-3 font-mono text-[11px] text-[#55555A]">[ {roleLabel} ]</div>
                 </div>
-
-                <nav className="flex-1 px-4 space-y-1 overflow-y-auto custom-scrollbar">
-                    <div className="text-[10px] uppercase tracking-widest text-gray-500 font-bold px-4 mb-3">Menu Utama</div>
-                    {menuItems.map((item) => (
-                        <Link
-                            key={item.path}
-                            to={item.path}
-                            className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group ${isActive(item.path)
-                                ? 'bg-white/5 text-rose-500 font-bold'
-                                : 'text-gray-400 hover:bg-white/[0.02] hover:text-white'
-                                }`}
-                        >
-                            <item.icon size={18} className={`transition-transform duration-500 ${isActive(item.path) ? 'scale-110' : 'group-hover:scale-110'}`} />
-                            <span className="text-sm tracking-tight">{item.label}</span>
-                            {isActive(item.path) && (
-                                <motion.div layoutId="activeNav" className="ml-auto w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(225,29,72,0.5)]" />
-                            )}
-                        </Link>
-                    ))}
-                </nav>
-
-                <div className="p-6 border-t border-white/[0.05] space-y-2">
-                    <Link
-                        to="/"
-                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:text-white transition-all text-sm group"
-                    >
-                        <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-                        Kembali ke Situs
-                    </Link>
-                    <button
-                        onClick={signOut}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:text-red-400 transition-all text-sm group"
-                    >
-                        <LogOut size={16} className="group-hover:translate-x-1 transition-transform" />
-                        Keluar Sesi
-                    </button>
-                </div>
+                <RailBody {...rail} />
             </aside>
 
-            {/* Main Content Area - Zen Mode */}
-            <main className="flex-1 ml-64 min-h-screen relative overflow-hidden">
-                {/* Minimal Background Glow */}
-                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-rose-500/5 blur-[120px] rounded-full pointer-events-none" />
+            <div className="flex min-w-0 flex-col">
+                {/* Bilah atas HP */}
+                <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#0E0E0F] bg-[#EDEDEB]/95 px-4 backdrop-blur md:hidden">
+                    <div className="min-w-0">
+                        <Wordmark />
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setMenuOpen(true)}
+                        aria-haspopup="dialog"
+                        aria-expanded={menuOpen}
+                        className="oc-press oc-touch flex items-center gap-2 border border-[#0E0E0F] px-3 py-1.5 font-mono text-[11px]"
+                    >
+                        {queue > 0 && <span aria-label={`${queue} perlu ditinjau`} className="bg-[#FFE98A] px-1.5 py-0.5 text-[10px]">{queue}</span>}
+                        [ Menu ]
+                    </button>
+                </header>
 
-                <div className="relative z-10 p-10 max-w-6xl mx-auto">
-                    <Outlet />
-                </div>
-            </main>
+                <main className="min-w-0 flex-1 px-4 pb-24 pt-6 md:px-10 md:pb-16 md:pt-10">
+                    <div className="mx-auto w-full max-w-[1180px]">
+                        <Outlet />
+                    </div>
+                </main>
+            </div>
+
+            {menuOpen && (
+                <Dialog label="Menu pengurus" onClose={closeMenu}>
+                    <DialogHead title={`OurCreativity · ${roleLabel}`} onClose={closeMenu} />
+                    <div className="flex flex-col">
+                        <RailBody {...rail} onNavigate={closeMenu} />
+                    </div>
+                </Dialog>
+            )}
         </div>
     );
 };
+

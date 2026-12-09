@@ -16,6 +16,7 @@ export const Register = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [needsConfirm, setNeedsConfirm] = useState(false);
+    const [accepted, setAccepted] = useState(false);
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -23,6 +24,7 @@ export const Register = () => {
         const name = username.trim();
         const bad = validateUsername(name);
         if (bad) { setError(bad); return; }
+        if (!accepted) { setError('Centang persetujuan Aturan Komunitas dulu untuk membuat akun.'); return; }
 
         setLoading(true);
         addLog('Mendaftarkan akun baru...', 'process');
@@ -33,7 +35,7 @@ export const Register = () => {
                 options: {
                     data: {
                         username: name,
-                        avatar_url: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`,
+                        terms_accepted_at: new Date().toISOString(),
                     },
                 },
             });
@@ -84,6 +86,10 @@ export const Register = () => {
                     <Field id="reg-password" label="Password" hint="Minimal 6 karakter.">
                         <input id="reg-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder="••••••••" required minLength={6} aria-describedby="reg-password-hint" />
                     </Field>
+                    <label className="flex cursor-pointer items-start gap-3 font-mono text-[11px] leading-relaxed text-[#2B2B2E]">
+                        <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="oc-touch mt-0.5 h-4 w-4 shrink-0 accent-[#0E0E0F]" aria-describedby="reg-terms" />
+                        <span id="reg-terms">Aku sudah membaca dan setuju dengan <Link to="/aturan" target="_blank" className="border-b border-[#0E0E0F] text-[#0E0E0F]">Aturan Komunitas</Link>, termasuk data apa yang disimpan.</span>
+                    </label>
                     <SubmitButton loading={loading}>Buat akun</SubmitButton>
                 </form>
             )}

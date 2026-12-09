@@ -293,3 +293,69 @@ html[data-intro='1'] .oc-nav {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
 }
+
+/* ------------------------------------------------------------------ Gerak bersama (sistem desain Katalog) */
+:root {
+  --oc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --oc-ink: #0e0e0f;
+  --oc-paper: #ededeb;
+}
+
+/* Muncul naik halus. Atur urutan dengan style="--i: 0..8". */
+.oc-fade-up {
+  animation: oc-fade-up 0.7s var(--oc-ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes oc-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Dialog: kotak membesar tipis, latar memudar. Di HP, lembar naik dari bawah. */
+.oc-scrim { animation: oc-scrim-in 0.25s ease both; }
+.oc-pop { animation: oc-pop-in 0.35s var(--oc-ease) both; }
+.oc-sheet { animation: oc-sheet-in 0.45s var(--oc-ease) both; }
+
+@keyframes oc-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes oc-pop-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes oc-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+
+/* Tekanan dan angkat: tombol dan kartu terasa fisik. */
+.oc-press { transition: transform 0.25s var(--oc-ease), background-color 0.25s, color 0.25s, border-color 0.25s; }
+.oc-press:active { transform: scale(0.97); }
+
+.oc-lift { transition: transform 0.5s var(--oc-ease), box-shadow 0.5s var(--oc-ease), border-color 0.3s; }
+.oc-lift:hover, .oc-lift:focus-visible { transform: translateY(-4px); box-shadow: 0 18px 36px -22px rgba(14, 14, 15, 0.55); }
+
+/* Isi tombol mengisi dari kiri saat hover (tombol utama). */
+.oc-fill { position: relative; overflow: hidden; isolation: isolate; }
+.oc-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--oc-ink);
+  transform: translateY(101%);
+  transition: transform 0.45s var(--oc-ease);
+}
+.oc-fill:hover::before, .oc-fill:focus-visible::before { transform: translateY(0); }
+.oc-fill:hover, .oc-fill:focus-visible { color: var(--oc-paper); }
+
+/* Garis kemajuan tak tentu dan pulsa kecil untuk status "tersimpan". */
+.oc-pulse { animation: oc-pulse 1.4s ease-in-out infinite; }
+@keyframes oc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* Fokus keyboard yang jelas di seluruh situs. */
+:where(:focus-visible) { outline: 2px solid var(--oc-ink); outline-offset: 2px; }
+
+/* Area sentuh nyaman di HP untuk kontrol kecil bergaya mono. */
+@media (pointer: coarse) {
+  .oc-touch { min-height: 44px; min-width: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-fade-up, .oc-scrim, .oc-pop, .oc-sheet, .oc-pulse { animation: none; }
+  .oc-press, .oc-lift, .oc-fill::before { transition: none; }
+  .oc-lift:hover { transform: none; }
+}

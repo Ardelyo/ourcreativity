@@ -19,8 +19,10 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint (gagal hanya untuk error; warning adalah utang yang dilacak)
         run: npm run lint
-      - name: Uji unit (pratinjau kode)
+      - name: Uji unit
         run: npm test
+      - name: Uji kebijakan database (RLS + trigger, Postgres di PGlite)
+        run: npm run test:db
       - name: Build
         run: npm run build
         env:

@@ -10,6 +10,16 @@ export interface WorkRow {
   image_url: string | null;
   thumbnail_url: string | null;
   created_at: string;
+  /** Kolom opsional: hanya dibaca oleh halaman detail (lihat hooks/useWork.ts). */
+  description?: string | null;
+  content?: string | null;
+  code_language?: string | null;
+  embed_url?: string | null;
+  link?: string | null;
+  tags?: string[] | null;
+  /** 'pending' | 'published' | 'rejected'. Tidak ada sebelum migrasi 20261209 diterapkan. */
+  status?: string | null;
+  moderation_note?: string | null;
   /** Hanya ada pada data demo lokal (lihat docs/DESAIN_MODERNIS.md). */
   edisi?: string;
   username?: string | null;
@@ -23,7 +33,18 @@ export const DIVISION_TO_EDISI: Record<string, string> = {
   writing: 'tulis',
   coding: 'kode',
   meme: 'meme',
+  photography: 'foto',
+  illustration: 'ilus',
 };
+
+/** Tag yang menandai karya hasil kurasi Instagram (bukan unggahan anggota). */
+export const KURASI_TAG = 'katalog-ig';
+
+/** Kode galat Postgres "kolom tidak ada": migrasi 20261209 (works.status) belum diterapkan. */
+export const isMissingColumn = (error: { code?: string; message?: string } | null | undefined): boolean =>
+  !!error && (error.code === '42703' || /column .*status.* does not exist/i.test(error.message ?? ''));
+
+export const isKurasi = (row: Pick<WorkRow, 'tags'>): boolean => !!row.tags?.includes(KURASI_TAG);
 
 export const edisiOf = (division: string): string => DIVISION_TO_EDISI[division] ?? 'grafis';
 
@@ -45,6 +66,9 @@ export interface PublicWork {
   /** URL video bila karya bertipe video dan berkas aslinya bisa diputar. */
   video: string | null;
   createdAt: string;
+  /** 'kurasi' = diimpor dari Instagram oleh pengurus; 'anggota' = diunggah anggota lewat Studio. */
+  asal: 'kurasi' | 'anggota';
+  status: 'pending' | 'published' | 'rejected';
 }
 
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i;
@@ -76,6 +100,8 @@ export const toPublicWork = (row: WorkRow, username: string | null): PublicWork 
   full: row.image_url && !isVideoUrl(row.image_url) ? row.image_url.trim() : null,
   video: isVideoUrl(row.image_url) ? row.image_url : null,
   createdAt: row.created_at,
+  asal: isKurasi(row) ? 'kurasi' : 'anggota',
+  status: row.status === 'pending' || row.status === 'rejected' ? row.status : 'published',
   };
 };
 

@@ -55,6 +55,11 @@ if (!APPLY) {
   process.exit(0);
 }
 
+// Setelah migrasi 20261209, karya tanpa status masuk sebagai 'pending'. Kurasi pengurus langsung terbit.
+const probe = await fetch(`${URL_}/rest/v1/works?select=status&limit=1`, { headers: H });
+const HAS_STATUS = probe.ok;
+console.log(`Kolom works.status ${HAS_STATUS ? 'ada: karya diimpor sebagai published' : 'belum ada (migrasi 20261209 belum diterapkan)'}`);
+
 const rows = [];
 let n = 0;
 for (const w of todo) {
@@ -71,6 +76,7 @@ for (const w of todo) {
     link: w.source,
     tags: [TAG],
     created_at: w.created_at,
+    ...(HAS_STATUS ? { status: 'published' } : {}),
   });
   if (++n % 20 === 0) console.log(`  diunggah ${n}/${todo.length}`);
 }

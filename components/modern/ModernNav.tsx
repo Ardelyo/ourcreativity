@@ -75,7 +75,10 @@ export const ModernNav = () => {
           <Link to="/tim" onClick={() => setOpen(false)} className="py-1.5">Tim</Link>
           <Link to="/info" onClick={() => setOpen(false)} className="py-1.5">Info</Link>
           {user ? (
-            <Link to={`/profile/${profile?.username ?? ''}`} onClick={() => setOpen(false)} className="py-1.5">@{profile?.username ?? 'saya'}</Link>
+            <>
+              <Link to="/studio" onClick={() => setOpen(false)} className="py-1.5">Unggah karya</Link>
+              <Link to={`/profile/${profile?.username ?? ''}`} onClick={() => setOpen(false)} className="py-1.5">@{profile?.username ?? 'saya'}</Link>
+            </>
           ) : (
             <Link to="/login" onClick={() => setOpen(false)} className="py-1.5">Masuk</Link>
           )}

@@ -51,9 +51,23 @@ export const Gabung: React.FC = () => (
       </ul>
     </section>
 
+    <section className={`${PAGE_X} pb-[clamp(36px,6vw,80px)]`}>
+      <SectionRule label="(Langkah 2) Buat akun platform" aside="Untuk memajang karya" />
+      <div className="mt-4 grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+        <p className="max-w-[60ch] text-[#2B2B2E]">
+          Akun dipakai untuk mengunggah karya ke Katalog dan punya halaman portofolio sendiri. Karya pertama dari akun baru
+          ditinjau pengurus dulu sebelum tampil; setelah akunmu disetujui, karya berikutnya langsung terbit.
+        </p>
+        <div className="flex flex-wrap gap-x-6 gap-y-3">
+          <LinkButton to="/register">Buat akun <Arrow /></LinkButton>
+          <LinkButton to="/login">Sudah punya akun</LinkButton>
+        </div>
+      </div>
+    </section>
+
     <section className={`${PAGE_X} grid gap-10 pb-[clamp(48px,8vw,120px)] md:grid-cols-2 md:gap-16`}>
       <div>
-        <SectionRule label="(Langkah 2) Masuk Discord" />
+        <SectionRule label="(Langkah 3) Masuk Discord" />
         <p className="mt-4 max-w-[48ch] text-[#2B2B2E]">Tempat ngobrol, bertanya, dan mencari teman kolaborasi lintas edisi.</p>
         <div className="mt-5">
           <LinkButton href={DISCORD_URL} cursor="Buka">
@@ -62,7 +76,7 @@ export const Gabung: React.FC = () => (
         </div>
       </div>
       <div>
-        <SectionRule label="(Langkah 3) Ikuti dan berkarya" />
+        <SectionRule label="(Langkah 4) Ikuti dan berkarya" />
         <p className="mt-4 max-w-[48ch] text-[#2B2B2E]">Pantau @{IG_UTAMA} untuk program dan perekrutan. Karya terbaikmu bisa dikurasi masuk Katalog.</p>
         <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3">
           <LinkButton href={`https://instagram.com/${IG_UTAMA}`}>

@@ -1,141 +1,13 @@
-"""Uji alur fase "Platform Katalog": halaman detail karya, laporan, hapus karya sendiri, status moderasi di Studio,
+"""Uji alur fase "Platform Katalog": halaman detail karya, laporan, hapus karya sendiri,
 antrean moderasi Admin (admin dan moderator), serta navigasi HP. Supabase di-mock (tools/supa_mock.py) dengan aturan
 yang sama dengan migrasi 20261209 (visibilitas karya, status ditentukan server).
 
 Pakai: python tools/flows_platform.py .   (butuh dist/ dari vite build dengan VITE_SUPABASE_URL=https://dummy.supabase.co)
 """
 import json, os, re, sys
-from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
-from supa_mock import BASE, PNG, MEMBER_ID, ADMIN_ID, PENDING_ID, check, new_state, new_page, calls, srv, finish, json_resp, CORS
-
-MOD_ID = "44444444-4444-4444-8444-444444444444"
-OTHER_ID = "55555555-5555-4555-8555-555555555555"
-YT = "dQw4w9WgXcQ"
-
-
-def W(i, **kw):
-    base = {"id": f"aaaaaaaa-0000-4000-8000-{i:012d}", "title": f"Karya {i}", "author": "member_uji", "author_id": MEMBER_ID,
-            "division": "graphics", "type": "image", "image_url": "/img.png", "thumbnail_url": None, "link": None, "tags": ["uji"],
-            "created_at": "2026-12-01T00:00:00Z", "description": None, "content": None, "code_language": None, "embed_url": None,
-            "slides": None, "status": "published", "moderation_note": None}
-    base.update(kw)
-    return base
-
-
-def seed(st):
-    st["profiles"][MOD_ID] = {"id": MOD_ID, "username": "mod_uji", "avatar_url": "", "is_approved": True, "role": "moderator", "bio": "", "website": "", "updated_at": "2026-01-04T00:00:00Z"}
-    st["works"] = [
-        W(1, title="Puisi Hujan", type="text", image_url=None, content='<p>Halo dunia</p><script>window.__xss=1</script><img src=x onerror="window.__xss=2">'),
-        W(2, title="Animasi Partikel", type="code", image_url=None, code_language="html", content="<h1>hai</h1>"),
-        W(3, title="Video Youtube", type="video", image_url=None, content=f"https://www.youtube.com/watch?v={YT}"),
-        W(4, title="Tiga Slide", type="image", slides=[{"content": "/a.png"}, {"content": "/b.png"}, {"content": "/c.png"}]),
-        W(5, title="Punya Orang Lain", author="orang_lain", author_id=OTHER_ID),
-        W(6, title="Masih Menunggu", author_id=PENDING_ID, author="pending_uji", status="pending"),
-        W(7, title="Sudah Ditolak", author_id=PENDING_ID, author="pending_uji", status="rejected", moderation_note="Gambar buram"),
-        W(8, title="Impor Instagram", author="oc.fotografi", author_id=None, tags=["katalog-ig"], link="https://www.instagram.com/p/abc/"),
-    ]
-    st["reports"] = []
-
-
-def visible(st, uid, row):
-    role = st["profiles"].get(uid, {}).get("role") if uid else None
-    return row["status"] == "published" or (uid and row["author_id"] == uid) or role in ("admin", "moderator")
-
-
-def eq(q, key):
-    v = (q.get(key) or [""])[0]
-    return v[3:] if v.startswith("eq.") else None
-
-
-def rest_hook(c):
-    st, table, method, q, uid, route, req = c["state"], c["table"], c["method"], c["q"], c["uid"], c["route"], c["req"]
-    role = st["profiles"].get(uid, {}).get("role") if uid else None
-    body = json.loads(c["body"]) if c["body"] and c["body"].strip().startswith(("{", "[")) else None
-    accept = req.headers.get("accept", "")
-
-    def respond(rows, status=200, total=None):
-        n = len(rows) if total is None else total
-        if "application/vnd.pgrst.object" in accept:
-            return json_resp(route, 200, rows[0]) if rows else json_resp(route, 406, {"code": "PGRST116", "message": "no rows"})
-        return json_resp(route, status, rows, {"content-range": f"0-{max(len(rows) - 1, 0)}/{n}"})
-
-    if table == "works":
-        rows = [r for r in st["works"] if visible(st, uid, r)]
-        if "status" in q and (q["status"][0].startswith("eq.")):
-            rows = [r for r in rows if r["status"] == q["status"][0][3:]]
-        wid = eq(q, "id")
-        if wid:
-            rows = [r for r in rows if r["id"] == wid]
-        aid = eq(q, "author_id")
-        if aid:
-            rows = [r for r in rows if r["author_id"] == aid]
-        if method == "HEAD":
-            return route.fulfill(status=200, headers=dict(CORS, **{"content-range": f"*/{len(rows)}"})) or True
-        if method == "GET":
-            lim = int((q.get("limit") or ["1000"])[0]); off = int((q.get("offset") or ["0"])[0])
-            return respond(rows[off:off + lim], total=len(rows)) or True
-        if method == "PATCH":
-            patch = body or {}
-            ids = eq(q, "id")
-            in_ids = re.findall(r"[0-9a-f-]{36}", unquote((q.get("id") or [""])[0])) if (q.get("id") or [""])[0].startswith("in.") else ([ids] if ids else [])
-            done = []
-            for r in st["works"]:
-                if r["id"] in in_ids and (role in ("admin", "moderator") or r["author_id"] == uid):
-                    r.update({k: v for k, v in patch.items() if k in ("status", "moderation_note", "title")})
-                    done.append(r)
-            st.setdefault("patches", []).append({"ids": in_ids, "patch": patch, "uid": uid})
-            route.fulfill(status=204, headers=CORS)
-            return True
-        if method == "DELETE":
-            wid = eq(q, "id")
-            allowed = [r for r in st["works"] if r["id"] == wid and (role == "admin" or r["author_id"] == uid)]
-            for r in allowed:
-                st["works"].remove(r)
-            st.setdefault("deletes", []).append({"id": wid, "uid": uid, "ok": bool(allowed)})
-            route.fulfill(status=204, headers=CORS)
-            return True
-        return False  # POST: perilaku bawaan supa_mock (trigger status)
-
-    if table.startswith("work_reports") or table == "work_reports":
-        if method == "POST":
-            if not uid:
-                json_resp(route, 401, {"message": "no"}); return True
-            if any(r["work_id"] == body["work_id"] and r["reporter_id"] == uid for r in st["reports"]):
-                json_resp(route, 409, {"code": "23505", "message": "duplicate key value violates unique constraint"}); return True
-            st["reports"].append({"id": f"rrrrrrrr-0000-4000-8000-{len(st['reports']) + 1:012d}", "reporter_id": uid, "status": "open", "created_at": "2026-12-09T00:00:00Z", **body})
-            route.fulfill(status=201, headers=CORS, content_type="application/json", body="")
-            return True
-        if role not in ("admin", "moderator"):
-            return respond([]) or True
-        rows = [r for r in st["reports"] if r["status"] == (eq(q, "status") or r["status"])]
-        if method == "HEAD":
-            route.fulfill(status=200, headers=dict(CORS, **{"content-range": f"*/{len(rows)}"})); return True
-        if method == "GET":
-            out = [dict(r, works=next(({k: w[k] for k in ("id", "title", "author", "status")} for w in st["works"] if w["id"] == r["work_id"]), None)) for r in rows]
-            return respond(out) or True
-        if method == "PATCH":
-            rid = eq(q, "id")
-            for r in st["reports"]:
-                if r["id"] == rid:
-                    r.update(body)
-            st.setdefault("report_patches", []).append({"id": rid, "patch": body})
-            route.fulfill(status=204, headers=CORS); return True
-    return False
-
-
-def make(b, uid=None, viewport=(1440, 900)):
-    st = new_state()
-    seed(st)
-    ctx, pg = new_page(b, st, seed_user=uid, viewport=viewport, rest_hook=rest_hook)
-    pg.route("**/youtube-nocookie.com/**", lambda r: r.fulfill(status=200, content_type="text/html", body="<p>yt</p>"))
-    pg.route("**/img.png", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
-    for n in ("a", "b", "c"):
-        pg.route(f"**/{n}.png", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
-    return st, ctx, pg
-
-
-WID = lambda i: f"aaaaaaaa-0000-4000-8000-{i:012d}"
+from supa_mock import BASE, PNG, MEMBER_ID, ADMIN_ID, PENDING_ID, check, calls, srv, finish
+from platform_mock import MOD_ID, OTHER_ID, YT, W, WID, make, seed, rest_hook
 
 with sync_playwright() as p:
     b = p.chromium.launch(channel=(os.environ.get("PW_CHANNEL", "msedge") or None), headless=True)
@@ -250,33 +122,6 @@ with sync_playwright() as p:
     check("hapus: tanpa dialog bawaan browser (confirm/alert)", not pg.dialogs, str(pg.dialogs))
     ctx.close()
 
-    # ============================================================ 5. STUDIO: STATUS SETELAH PUBLIKASI
-    DRAFT = [{"id": "d1", "title": "Karya Uji", "mode": "image", "content": "", "division": "graphics", "lastSaved": "2026-01-01T00:00:00.000Z"}]
-
-    def publish(uid):
-        st_, ctx_, pg_ = make(b, uid=uid)
-        pg_.add_init_script(f"localStorage.setItem('oc_studio_v2_drafts', {json.dumps(json.dumps(DRAFT))})")
-        pg_.goto(BASE + "/studio", wait_until="load")
-        pg_.wait_for_selector("button[title='Pengaturan']", timeout=10000)
-        pg_.locator("button[title='Pengaturan']").dispatch_event("click")
-        pg_.wait_for_selector("text=Detail Draft", timeout=5000)
-        pg_.locator("input[type=file][accept='image/*']").last.set_input_files({"name": "karya.png", "mimeType": "image/png", "buffer": PNG})
-        pg_.get_by_role("button", name=re.compile("Publikasikan Proyek")).click()
-        pg_.wait_for_timeout(6500)
-        return st_, ctx_, pg_
-
-    st, ctx, pg = publish(MEMBER_ID)
-    created = [w for w in st["works"] if w["title"] == "Karya Uji"]
-    check("studio: anggota disetujui -> karya terbit dan kembali ke /karya", len(created) == 1 and created[0]["status"] == "published" and pg.url.endswith("/karya"), f"{created and created[0]['status']} {pg.url}")
-    ctx.close()
-
-    st, ctx, pg = publish(PENDING_ID)
-    created = [w for w in st["works"] if w["title"] == "Karya Uji"]
-    check("studio: akun baru -> karya menunggu, dibawa ke halaman karyanya", len(created) == 1 and created[0]["status"] == "pending" and f"/karya/{created[0]['id']}" in pg.url, f"{created and created[0]['status']} {pg.url}")
-    pg.wait_for_timeout(800)
-    check("studio: halaman karya menunjukkan spanduk Menunggu persetujuan", "Menunggu persetujuan" in pg.inner_text("body"))
-    ctx.close()
-
     # ============================================================ 6. ADMIN: ANTREAN MODERASI
     st, ctx, pg = make(b, uid=ADMIN_ID)
     pg.goto(f"{BASE}/admin/content", wait_until="load")
@@ -366,10 +211,30 @@ with sync_playwright() as p:
           "huruf kecil" in pg.inner_text("[role=alert]") and not calls(st, "POST", "/auth/v1/signup"))
     pg.fill("#reg-username", "rina_01")
     pg.get_by_role("button", name="Buat akun").click()
+    pg.wait_for_selector("[role=alert]", timeout=4000)
+    check("daftar: tanpa persetujuan Aturan Komunitas, akun tidak dibuat", "Aturan Komunitas" in pg.inner_text("[role=alert]") and not calls(st, "POST", "/auth/v1/signup"))
+    with pg.expect_popup() as pop:
+        pg.get_by_role("link", name="Aturan Komunitas").click()
+    pop.value.wait_for_load_state()
+    check("daftar: tautan Aturan membuka halaman /aturan di tab baru", pop.value.url.endswith("/aturan"), pop.value.url)
+    pop.value.close()
+    pg.get_by_label(re.compile("setuju dengan")).check()
+    pg.get_by_role("button", name="Buat akun").click()
     pg.wait_for_timeout(1500)
     sign = calls(st, "POST", "/auth/v1/signup")
-    check("daftar: signup terkirim dengan username dan email yang dirapikan", bool(sign) and json.loads(sign[0]["body"]).get("data", {}).get("username") == "rina_01", str(sign[:1]))
+    meta = json.loads(sign[0]["body"]).get("data", {}) if sign else {}
+    check("daftar: signup terkirim dengan username dan email yang dirapikan", bool(sign) and meta.get("username") == "rina_01", str(sign[:1]))
+    check("daftar: tanpa panggilan ke ui-avatars.com, persetujuan tercatat di metadata", "avatar_url" not in meta and bool(meta.get("terms_accepted_at")), str(meta))
     check("daftar: tanpa alert() bawaan browser", not pg.dialogs, str(pg.dialogs))
+    ctx.close()
+
+    # ============================================================ 9b. HALAMAN ATURAN
+    st, ctx, pg = make(b)
+    pg.goto(BASE + "/aturan", wait_until="load")
+    pg.wait_for_selector("h1", timeout=8000)
+    txt = pg.inner_text("main")
+    check("aturan: halaman memuat tujuh bagian, memakai shell Katalog, tanpa error", all(k in txt for k in ("Karyamu tetap milikmu", "Peninjauan oleh pengurus", "Data yang kami simpan", "Karya kurasi dari Instagram")) and not pg.errors, str(pg.errors[:1]))
+    check("aturan: footer situs menaut ke /aturan", pg.locator("footer a[href='/aturan']").count() >= 1)
     ctx.close()
 
     # ============================================================ 10. PROFIL / PORTOFOLIO

@@ -1,8 +1,6 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { Navbar } from './components/Navbar';
-import { Footer } from './components/Footer';
 import { ModernNav } from './components/modern/ModernNav';
 import { ModernFooter } from './components/modern/ModernFooter';
 import { Cursor } from './components/modern/Cursor';
@@ -24,6 +22,7 @@ const NotFound = React.lazy(() => import('./pages/NotFound'));
 const Tim = React.lazy(() => import('./pages/Tim').then(module => ({ default: module.Tim })));
 const Info = React.lazy(() => import('./pages/Info').then(module => ({ default: module.Info })));
 const Cerita = React.lazy(() => import('./pages/Cerita'));
+const Aturan = React.lazy(() => import('./pages/Aturan'));
 const Pengumuman = React.lazy(() => import('./pages/Pengumuman'));
 const Gabung = React.lazy(() => import('./pages/Gabung'));
 const Studio = React.lazy(() => import('./pages/Studio').then(module => ({ default: module.Studio })));
@@ -110,6 +109,7 @@ const AnimatedRoutes = () => {
               <Route path="/cerita" element={<MotionPage><Cerita /></MotionPage>} />
               <Route path="/pengumuman" element={<MotionPage><Pengumuman /></MotionPage>} />
               <Route path="/gabung" element={<MotionPage><Gabung /></MotionPage>} />
+              <Route path="/aturan" element={<MotionPage><Aturan /></MotionPage>} />
               {/* Alamat lama dialihkan, bukan 404. */}
               <Route path="/story" element={<Navigate to="/cerita" replace />} />
               <Route path="/announcement" element={<Navigate to="/pengumuman" replace />} />
@@ -169,54 +169,23 @@ const GlobalHaptics = () => {
   return null;
 };
 
-const LEGACY_PREFIXES = ['/studio', '/settings', '/admin'];
-
 const AppContent = () => {
   const { pathname } = useLocation();
   const path = pathname.toLowerCase();
-  const isStudio = path === '/studio';
-  const isAdmin = path.startsWith('/admin');
-  const isZenMode = isStudio || isAdmin;
-  // Halaman bertema modernis (terang, grid kaku). Halaman lain masih memakai tema gelap lama.
-  // Rute yang belum dipindah ke desain baru. Semua selain ini (termasuk alamat tak dikenal -> 404) memakai shell modern.
-  const isLegacy = LEGACY_PREFIXES.some((p) => path === p || path.startsWith(p + '/'));
-  const isModern = !isLegacy;
+  // Studio dan Admin membawa kerangkanya sendiri (bilah atas/sisi), jadi tanpa nav dan footer situs.
+  const bare = path === '/studio' || path === '/admin' || path.startsWith('/admin/');
   const isGallery = path === '/karya';
 
-  if (isModern) {
-    return (
-      <div className="relative flex min-h-screen flex-col bg-[#EDEDEB] font-sans text-[#0E0E0F] selection:bg-[#0E0E0F] selection:text-[#EDEDEB]">
-        <GlobalHaptics />
-        <Cursor />
-        {!isGallery && <ScrollProgress />}
-        <ModernNav />
-        <main className={`flex-grow ${path !== '/' ? 'pt-[var(--nav-h)]' : ''}`}>
-          <AnimatedRoutes />
-        </main>
-        {!isGallery && <ModernFooter />}
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-[#030303] text-white selection:bg-rose-500/30 font-sans overflow-x-hidden flex flex-col relative">
+    <div className="relative flex min-h-screen flex-col bg-[#EDEDEB] font-sans text-[#0E0E0F] selection:bg-[#0E0E0F] selection:text-[#EDEDEB]">
       <GlobalHaptics />
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        {/* Efek noise tekstur */}
-        <div className="absolute inset-0 opacity-[0.02]" style={{ backgroundImage: `url("https://grainy-gradients.vercel.app/noise.svg")`, backgroundSize: '100px 100px' }}></div>
-        {/* Gradien dekoratif buat estetika zen */}
-        <div className="absolute top-[-20%] left-[10%] w-[800px] h-[800px] bg-rose-900/10 blur-[100px] rounded-full" />
-        <div className="absolute top-[20%] right-[-10%] w-[600px] h-[600px] bg-indigo-900/10 blur-[100px] rounded-full" />
-        <div className="absolute bottom-[-20%] left-[20%] w-[900px] h-[900px] bg-[#0a0a0a] blur-[80px] rounded-full" />
-      </div>
-
-      <div className="relative z-10 flex flex-col min-h-screen">
-        {!isZenMode && <Navbar />}
-        <main className={`flex-grow ${isStudio ? 'w-full h-screen overflow-hidden' : (isAdmin ? 'w-full px-0 container-none max-w-none' : 'container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl')}`}>
-          <AnimatedRoutes />
-        </main>
-        {!isZenMode && <Footer />}
-      </div>
+      {!bare && <Cursor />}
+      {!bare && !isGallery && <ScrollProgress />}
+      {!bare && <ModernNav />}
+      <main className={`flex-grow ${!bare && path !== '/' ? 'pt-[var(--nav-h)]' : ''}`}>
+        <AnimatedRoutes />
+      </main>
+      {!bare && !isGallery && <ModernFooter />}
     </div>
   );
 };

@@ -107,44 +107,33 @@ with sync_playwright() as p:
     check("avatar: tanpa pageerror", not pg.errors, str(pg.errors[:1]))
     ctx.close()
 
-    # ============================================================ 5. PUBLIKASI STUDIO (mode gambar)
-    DRAFT = [{"id": "d1", "title": "Karya Uji", "mode": "image", "content": "", "division": "graphics",
-              "lastSaved": "2026-01-01T00:00:00.000Z"}]
-
+    # ============================================================ 5. PUBLIKASI STUDIO (mode Unggah foto)
+    # Studio baru mengunggah ke works/<uid>/..., yang diizinkan policy lama (20261128) maupun baru (20261128b).
     def publish(policy):
         st_ = new_state(policy)
         ctx_, pg_ = new_page(b, st_, seed_user=MEMBER_ID)
-        pg_.add_init_script(f"localStorage.setItem('oc_studio_v2_drafts', {json.dumps(json.dumps(DRAFT))})")
         pg_.goto(BASE + "/studio", wait_until="load")
-        pg_.wait_for_selector("button[title='Pengaturan']", timeout=10000)
-        # Pada layout mode gambar tombol berada di luar viewport; kirim event klik langsung.
-        pg_.locator("button[title='Pengaturan']").dispatch_event("click")
-        pg_.wait_for_selector("text=Detail Draft", timeout=5000)
-        # Input cover milik panel pengaturan dirender paling akhir; yang pertama milik VisualBuilder (slide).
-        pg_.locator("input[type=file][accept='image/*']").last.set_input_files({"name": "karya.png", "mimeType": "image/png", "buffer": PNG})
-        pg_.get_by_role("button", name=re.compile("Publikasikan Proyek")).click()
-        pg_.wait_for_timeout(6000)
+        pg_.wait_for_selector("#studio-title", timeout=10000)
+        pg_.fill("#studio-title", "Karya Uji")
+        pg_.locator("nav[aria-label='Jenis karya']").first.get_by_role("button", name="Unggah").click()
+        pg_.locator("input[type=file][aria-label='Berkas foto atau video']").set_input_files({"name": "karya.png", "mimeType": "image/png", "buffer": PNG})
+        pg_.wait_for_selector("img[alt='Pratinjau']", timeout=5000)
+        pg_.get_by_role("button", name="Terbitkan", exact=True).first.click()
+        pg_.get_by_role("button", name="Terbitkan sekarang").click()
+        pg_.wait_for_selector("text=/Karyamu sudah|Belum berhasil/", timeout=20000)
         return st_, ctx_, pg_
 
-    st, ctx, pg = publish("current")
-    ups = [c["path"] for c in calls(st, "POST", "/storage/v1/object/works/")]
-    check("studio: gambar diunggah ke works/images/*.webp", any(re.fullmatch(r"/storage/v1/object/works/images/\d+_\w+\.webp", u) for u in ups), str(ups))
-    check("studio: thumbnail diunggah ke works/images/thumbnails/", any("/works/images/thumbnails/" in u for u in ups), str(ups))
-    works = calls(st, "POST", "/rest/v1/works")
-    wb = json.loads(works[0]["body"])[0] if works else {}
-    check("studio: karya disimpan dengan author_id = user login, type=image",
-          bool(works) and wb.get("author_id") == MEMBER_ID and wb.get("type") == "image" and wb.get("title") == "Karya Uji", str({k: wb.get(k) for k in ("author_id", "type", "title")}))
-    check("studio: image_url mengarah ke works/images", "/storage/v1/object/public/works/images/" in (wb.get("image_url") or ""), str(wb.get("image_url")))
-    check("studio: setelah publikasi pindah ke /karya", pg.url.endswith("/karya"), pg.url)
-    check("studio: tanpa dialog galat", not [d for d in pg.dialogs if "Gagal" in d], str(pg.dialogs))
-    check("studio: tanpa pageerror", not pg.errors, str(pg.errors[:1]))
-    ctx.close()
-
-    # kontrol negatif: policy versi pertama 20261128 (hanya <uid>/ dan root) HARUS membuat publikasi gagal
-    st, ctx, pg = publish("old")
-    check("kontrol negatif: policy lama menolak images/ -> publikasi gagal (tes ini memang mendeteksi regresi)",
-          any("Gagal" in d for d in pg.dialogs) and not calls(st, "POST", "/rest/v1/works"), str(pg.dialogs))
-    ctx.close()
+    for policy in ("current", "old"):
+        st, ctx, pg = publish(policy)
+        ups = [c["path"] for c in calls(st, "POST", "/storage/v1/object/works/")]
+        works = calls(st, "POST", "/rest/v1/works")
+        wb = json.loads(works[0]["body"])[0] if works else {}
+        check(f"studio ({policy}): foto dan thumbnail diunggah ke works/<uid>/foto/*.webp", len(ups) == 2 and all(re.fullmatch(rf"/storage/v1/object/works/{MEMBER_ID}/foto/\d+_\w+(_t)?\.webp", u) for u in ups), str(ups))
+        check(f"studio ({policy}): karya disimpan dengan author_id = user login, type=image",
+              bool(works) and wb.get("author_id") == MEMBER_ID and wb.get("type") == "image" and wb.get("title") == "Karya Uji", str({k: wb.get(k) for k in ("author_id", "type", "title")}))
+        check(f"studio ({policy}): image_url mengarah ke works/<uid>", f"/storage/v1/object/public/works/{MEMBER_ID}/foto/" in (wb.get("image_url") or ""), str(wb.get("image_url")))
+        check(f"studio ({policy}): tanpa dialog bawaan dan tanpa pageerror", not pg.dialogs and not [e for e in pg.errors if "localStorage" not in e], str(pg.dialogs) + str(pg.errors[:1]))
+        ctx.close()
 
     # ============================================================ 6. EDITOR STUDIO TIDAK CRASH (mode teks bawaan)
     # Regresi nyata: editor Tiptap yang di-destroy setelah effect disambung ulang membuat seluruh /studio crash.

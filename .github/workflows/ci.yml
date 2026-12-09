@@ -43,7 +43,12 @@ jobs:
         run: python tools/smoke_ui.py .
         env:
           PW_CHANNEL: ''
-      - name: Uji alur platform - detail karya, laporan, moderasi, status Studio (Supabase di-mock)
+      - name: Uji alur Studio - Tulis, Kode, Kanvas, Unggah, draf, terbit, HP (Supabase di-mock)
+        run: python tools/flows_studio.py .
+        env:
+          PW_CHANNEL: ''
+          TEST_SUPABASE_REF: example
+      - name: Uji alur platform - detail karya, laporan, moderasi, Daftar, Aturan (Supabase di-mock)
         run: python tools/flows_platform.py .
         env:
           PW_CHANNEL: ''

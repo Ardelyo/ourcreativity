@@ -5,6 +5,7 @@ import { useAuth } from '../components/AuthProvider';
 import { useWork, type WorkDetail } from '../hooks/useWork';
 import { EDISI } from '../lib/edisi';
 import { youtubeId } from '../lib/works';
+import { PROSE } from '../components/modern/prose';
 import { generateCodePreview } from '../lib/codePreview';
 import { sanitizeHtml } from '../lib/sanitize';
 import { supabase } from '../lib/supabase';
@@ -18,7 +19,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day
 /** Pembaca teks panjang: serif, lebar baris nyaman. HTML selalu disanitasi. */
 const TextBody: React.FC<{ html: string | null }> = ({ html }) => (
   <article
-    className="oc-prose mx-auto max-w-[68ch] font-editorial text-[clamp(1.1rem,1.6vw,1.35rem)] leading-[1.75] text-[#1A1A1C] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-[#0E0E0F] [&_blockquote]:pl-4 [&_blockquote]:italic [&_h1]:mt-8 [&_h1]:font-display [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-6 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-6 [&_img]:max-w-full [&_ol]:ml-6 [&_ol]:list-decimal [&_p]:my-4 [&_ul]:ml-6 [&_ul]:list-disc"
+    className={`${PROSE} mx-auto max-w-[68ch]`}
     dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
   />
 );

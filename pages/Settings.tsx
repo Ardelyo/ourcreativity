@@ -1,18 +1,40 @@
 import { safeHttpUrl } from '../lib/safe-url';
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-    User, Save, Camera, AlertCircle, CheckCircle,
-    Shield, Bell, Lock, LogOut, Trash2, Mail,
-    CreditCard, Globe, ChevronRight, Upload
-} from 'lucide-react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../components/AuthProvider';
 import { supabase } from '../lib/supabase';
-import { useNavigate } from 'react-router-dom';
-import { Toast, ToastType } from '../components/Toast';
+import { Dialog, DialogHead } from '../components/modern/Dialog';
+import { Button, Em, LoadingMark, PageHeader, PAGE_X, SectionRule, Tag } from '../components/modern/ui';
+import { Field, FormError, SubmitButton, inputCls } from '../components/modern/AuthShell';
+import { MonoButton, Switch, TabBar, useNotice, type TabDef } from '../components/admin/ui';
 
-type TabId = 'profile' | 'account' | 'preferences' | 'security';
+type TabId = 'profile' | 'account' | 'preferences';
+
+const TABS: TabDef<TabId>[] = [
+    { key: 'profile', label: '01 Profil' },
+    { key: 'account', label: '02 Akun' },
+    { key: 'preferences', label: '03 Preferensi' },
+];
+
+// Preferensi ini baru tersimpan di perangkat (belum tersambung ke pengiriman email atau status online).
+const PREF_KEYS = { email: 'oc-pref-email', online: 'oc-pref-online' } as const;
+const readPref = (key: string): boolean => {
+    try { return localStorage.getItem(key) !== '0'; } catch { return true; }
+};
+const writePref = (key: string, on: boolean) => {
+    try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* penyimpanan dinonaktifkan: abaikan */ }
+};
+
+const PrefRow: React.FC<{ title: string; hint: string; checked: boolean; onChange: (v: boolean) => void }> = ({ title, hint, checked, onChange }) => (
+    <div className="flex items-center justify-between gap-6 border-b border-[#0E0E0F]/25 py-5">
+        <div className="min-w-0">
+            <h3 className="font-display text-lg font-bold tracking-tight">{title}</h3>
+            <p className="mt-0.5 max-w-[52ch] text-[14px] leading-relaxed text-[#55555A]">{hint}</p>
+        </div>
+        <Switch checked={checked} onChange={onChange} label={title} />
+    </div>
+);
 
 export const Settings = () => {
     const { user, profile, loading, signOut, refreshProfile } = useAuth();
@@ -20,13 +42,10 @@ export const Settings = () => {
     const queryClient = useQueryClient();
     const [activeTab, setActiveTab] = useState<TabId>('profile');
     const [isSaving, setIsSaving] = useState(false);
-
-    // Toast state
-    const [toast, setToast] = useState<{ isVisible: boolean, message: string, type: ToastType }>({
-        isVisible: false,
-        message: '',
-        type: 'success'
-    });
+    const [isChangingPassword, setIsChangingPassword] = useState(false);
+    const [passwordError, setPasswordError] = useState<string | null>(null);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const { notify, node: noticeNode } = useNotice();
 
     // Profile State
     const [formData, setFormData] = useState({
@@ -43,6 +62,10 @@ export const Settings = () => {
         newPassword: '',
         confirmPassword: ''
     });
+
+    // Preferensi (disimpan di perangkat)
+    const [prefEmail, setPrefEmail] = useState(() => readPref(PREF_KEYS.email));
+    const [prefOnline, setPrefOnline] = useState(() => readPref(PREF_KEYS.online));
 
     useEffect(() => {
         if (!loading && !user) {
@@ -78,7 +101,7 @@ export const Settings = () => {
 
         // Validation: Max 2MB
         if (avatarFile.size > 2 * 1024 * 1024) {
-            throw new Error('Ukuran file terlalu besar (Maksimal 2MB)');
+            throw new Error('Ukuran file terlalu besar (maksimal 2 MB)');
         }
 
         try {
@@ -86,7 +109,7 @@ export const Settings = () => {
             const fileName = `${userId}-${Date.now()}.${fileExt}`;
             const filePath = `${fileName}`;
 
-            const { data: uploadData, error: uploadError } = await supabase.storage
+            const { error: uploadError } = await supabase.storage
                 .from('avatars')
                 .upload(filePath, avatarFile, {
                     cacheControl: '3600',
@@ -109,7 +132,6 @@ export const Settings = () => {
     const handleSaveProfile = async () => {
         if (!user) return;
         setIsSaving(true);
-        setToast(prev => ({ ...prev, isVisible: false }));
 
         try {
             let avatarUrl = formData.avatar_url;
@@ -151,332 +173,172 @@ export const Settings = () => {
             setAvatarPreview(null);
             setAvatarFile(null);
 
-            setToast({
-                message: 'Profil berhasil diperbarui!',
-                type: 'success',
-                isVisible: true
-            });
-
-        } catch (error: any) {
+            notify('Profil berhasil diperbarui!');
+        } catch (error) {
             console.error('DEBUG [handleSaveProfile]: Caught error in sequence:', error);
-            setToast({
-                message: 'Gagal memperbarui profil: ' + (error.message || 'Error tidak diketahui'),
-                type: 'error',
-                isVisible: true
-            });
+            const msg = error instanceof Error ? error.message : (error as { message?: string } | null)?.message;
+            notify('Gagal memperbarui profil: ' + (msg || 'kesalahan tidak diketahui'), 'error');
         } finally {
             setIsSaving(false);
         }
     };
 
     const handlePasswordChange = async () => {
+        setPasswordError(null);
         if (passwordData.newPassword !== passwordData.confirmPassword) {
-            setToast({ message: 'Password tidak cocok.', type: 'error', isVisible: true });
+            setPasswordError('Password tidak cocok.');
             return;
         }
         if (passwordData.newPassword.length < 6) {
-            setToast({ message: 'Password minimal 6 karakter.', type: 'error', isVisible: true });
+            setPasswordError('Password minimal 6 karakter.');
             return;
         }
 
-        setIsSaving(true);
+        setIsChangingPassword(true);
         try {
             const { error } = await supabase.auth.updateUser({
                 password: passwordData.newPassword
             });
 
             if (error) throw error;
-            setToast({ message: 'Password berhasil diubah!', type: 'success', isVisible: true });
+            notify('Password berhasil diubah!');
             setPasswordData({ newPassword: '', confirmPassword: '' });
-        } catch (error: any) {
-            setToast({ message: 'Gagal mengubah password: ' + error.message, type: 'error', isVisible: true });
+        } catch (error) {
+            setPasswordError('Gagal mengubah password: ' + (error instanceof Error ? error.message : 'kesalahan tidak diketahui'));
         } finally {
-            setIsSaving(false);
+            setIsChangingPassword(false);
         }
     };
 
-    const handleDeleteAccount = async () => {
-        // Placeholder for deletion logic
-        const confirmed = window.confirm('Apakah Anda yakin ingin menghapus akun? Tindakan ini tidak dapat dibatalkan.');
-        if (confirmed) {
-            // Implement delete logic here
-            alert('Fitur hapus akun akan segera hadir. Hubungi admin untuk penghapusan manual.');
-        }
-    };
+    const closeDelete = useCallback(() => setDeleteOpen(false), []);
 
-    if (loading) return (
-        <div className="min-h-screen bg-[#030303] flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-        </div>
-    );
+    if (loading) return <LoadingMark label="Memuat pengaturan" />;
+    if (!user) return null;
 
-    const tabs = [
-        { id: 'profile', label: 'Profil', icon: User },
-        { id: 'account', label: 'Akun', icon: Shield },
-        { id: 'preferences', label: 'Preferensi', icon: Bell },
-        // { id: 'security', label: 'Keamanan', icon: Lock },
-    ];
+    const initial = (formData.username || '?').slice(0, 1).toUpperCase();
+    const shownAvatar = avatarPreview || formData.avatar_url;
 
     return (
-        <div className="min-h-screen bg-[#030303] text-white pt-24 pb-12 px-4 md:px-8 font-sans">
-            <div className="max-w-4xl mx-auto">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold mb-2">Pengaturan</h1>
-                    <p className="text-gray-400">Kelola profil dan preferensi akun Anda.</p>
-                </div>
+        <>
+            <PageHeader label="(Pengaturan)" title={<>Atur <Em>akunmu</Em></>} lede="Kelola profil dan preferensi akunmu." />
 
-                <div className="flex flex-col md:flex-row gap-8">
-                    {/* Sidebar Navigation */}
-                    <div className="w-full md:w-64 flex-shrink-0">
-                        <div className="bg-[#0a0a0a] rounded-2xl border border-white/5 p-2 sticky top-24">
-                            {tabs.map(tab => {
-                                const Icon = tab.icon;
-                                const isActive = activeTab === tab.id;
-                                return (
-                                    <button
-                                        key={tab.id}
-                                        onClick={() => setActiveTab(tab.id as TabId)}
-                                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${isActive
-                                            ? 'bg-white/10 text-white font-bold shadow-lg'
-                                            : 'text-gray-400 hover:bg-white/5 hover:text-white'
-                                            }`}
-                                    >
-                                        <Icon size={18} className={isActive ? 'text-rose-500' : ''} />
-                                        {tab.label}
-                                        {isActive && <motion.div layoutId="activeTabIndicator" className="ml-auto w-1.5 h-1.5 rounded-full bg-rose-500" />}
-                                    </button>
-                                );
-                            })}
+            <section className={`${PAGE_X} grid gap-8 pb-[clamp(56px,8vw,120px)] md:grid-cols-[220px_minmax(0,1fr)] md:gap-14`}>
+                <aside className="grid content-start gap-5">
+                    <TabBar<TabId> label="Bagian pengaturan" items={TABS} value={activeTab} onChange={setActiveTab} vertical />
+                    <div className="hidden gap-3 font-mono text-[11px] md:grid">
+                        {profile?.username && <Link to={`/profile/${profile.username}`} className="w-fit border-b border-[#0E0E0F] pb-0.5">Lihat profilmu →</Link>}
+                        <button type="button" onClick={() => signOut()} className="oc-touch w-fit border-b border-transparent pb-0.5 text-left text-[#B3261E] hover:border-[#B3261E]">Keluar</button>
+                    </div>
+                </aside>
 
-                            <div className="my-2 border-t border-white/5 mx-2" />
-
-                            <button
-                                onClick={() => signOut()}
-                                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-500/10 transition-colors"
+                <div className="min-w-0 max-w-[720px]" role="tabpanel" aria-label={TABS.find((t) => t.key === activeTab)?.label}>
+                    <div key={activeTab} className="oc-fade-up">
+                        {activeTab === 'profile' && (
+                            <form
+                                className="grid gap-8"
+                                onSubmit={(e) => { e.preventDefault(); void handleSaveProfile(); }}
                             >
-                                <LogOut size={18} />
-                                Keluar
-                            </button>
+                                <SectionRule label="[ Edit profil ]" />
+
+                                {/* Foto */}
+                                <div className="flex items-center gap-5">
+                                    {shownAvatar ? (
+                                        <img src={shownAvatar} alt="Foto profil" width={112} height={112} referrerPolicy="no-referrer" className="h-24 w-24 flex-none border border-[#0E0E0F] object-cover md:h-28 md:w-28" />
+                                    ) : (
+                                        <div aria-hidden className="grid h-24 w-24 flex-none place-content-center border border-[#0E0E0F] bg-[#0E0E0F] font-display text-4xl font-bold text-[#EDEDEB] md:h-28 md:w-28">{initial}</div>
+                                    )}
+                                    <div className="grid gap-2 font-mono text-[11px]">
+                                        <span className="font-display text-xl font-bold tracking-tight">{formData.username || 'Anggota'}</span>
+                                        <label className="oc-press oc-touch inline-flex w-fit cursor-pointer items-center border border-[#0E0E0F]/40 px-3 py-1.5 transition-colors hover:border-[#0E0E0F] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0E0E0F]">
+                                            {avatarFile ? 'Ganti foto lain' : 'Ganti foto'}
+                                            <input type="file" className="sr-only" accept="image/*" onChange={handleAvatarChange} />
+                                        </label>
+                                        <span className="text-[#55555A]">{avatarFile ? `${avatarFile.name} · belum disimpan` : 'JPG, GIF, atau PNG. Maksimal 2 MB.'}</span>
+                                    </div>
+                                </div>
+
+                                <Field id="username" label="Username" hint="Dipakai di tautan profilmu.">
+                                    <input id="username" type="text" value={formData.username} onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))} className={inputCls} placeholder="Username unik" autoComplete="username" />
+                                </Field>
+
+                                <Field id="bio" label={`Bio · ${formData.bio.length}/200`}>
+                                    <textarea id="bio" value={formData.bio} rows={3} onChange={(e) => setFormData(prev => ({ ...prev, bio: e.target.value.slice(0, 200) }))} className={`${inputCls} resize-none leading-snug`} placeholder="Ceritakan sedikit tentang karya dan dirimu…" />
+                                </Field>
+
+                                <Field id="website" label="Website / portofolio">
+                                    <input id="website" type="url" value={formData.website} onChange={(e) => setFormData(prev => ({ ...prev, website: e.target.value }))} className={inputCls} placeholder="https://portofoliomu.com" autoComplete="url" />
+                                </Field>
+
+                                <div className="max-w-sm">
+                                    <SubmitButton loading={isSaving}>Simpan Perubahan</SubmitButton>
+                                </div>
+                            </form>
+                        )}
+
+                        {activeTab === 'account' && (
+                            <div className="grid gap-10">
+                                <div>
+                                    <SectionRule label="[ Akun dan keamanan ]" />
+                                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#0E0E0F]/25 p-4">
+                                        <div className="min-w-0">
+                                            <div className="font-mono text-[11px] text-[#55555A]">Email terdaftar</div>
+                                            <div className="mt-1 break-all font-display text-lg font-semibold tracking-tight">{user.email}</div>
+                                        </div>
+                                        <Tag tone={user.email_confirmed_at ? 'ink' : 'yellow'}>{user.email_confirmed_at ? 'Terverifikasi' : 'Belum diverifikasi'}</Tag>
+                                    </div>
+                                </div>
+
+                                <form className="grid max-w-md gap-6" onSubmit={(e) => { e.preventDefault(); void handlePasswordChange(); }}>
+                                    <SectionRule label="[ Ganti password ]" />
+                                    <Field id="new-password" label="Password baru" hint="Minimal 6 karakter.">
+                                        <input id="new-password" type="password" autoComplete="new-password" value={passwordData.newPassword} onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))} className={inputCls} placeholder="Minimal 6 karakter" />
+                                    </Field>
+                                    <Field id="confirm-password" label="Konfirmasi password">
+                                        <input id="confirm-password" type="password" autoComplete="new-password" value={passwordData.confirmPassword} onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))} className={inputCls} placeholder="Ulangi password baru" />
+                                    </Field>
+                                    <FormError message={passwordError} />
+                                    <SubmitButton loading={isChangingPassword}>Ubah password</SubmitButton>
+                                </form>
+
+                                <div className="grid max-w-xl gap-4">
+                                    <div className="border-t-2 border-[#B3261E] pt-3 font-mono text-[11px] text-[#B3261E]">[ Zona bahaya ]</div>
+                                    <p className="text-[15px] leading-relaxed text-[#2B2B2E]">Tindakan ini tidak bisa dibatalkan. Menghapus akun akan menghilangkan semua data dan karyamu secara permanen.</p>
+                                    <MonoButton variant="danger" className="w-fit" onClick={() => setDeleteOpen(true)}>Hapus akun</MonoButton>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'preferences' && (
+                            <div>
+                                <SectionRule label="[ Preferensi dan notifikasi ]" aside="Disimpan di perangkat ini" />
+                                <div className="mt-2">
+                                    <PrefRow title="Notifikasi email" hint="Terima kabar tentang status karya dan berita platform." checked={prefEmail} onChange={(v) => { setPrefEmail(v); writePref(PREF_KEYS.email, v); }} />
+                                    <PrefRow title="Tampilkan status online" hint="Izinkan anggota lain melihat status aktifmu." checked={prefOnline} onChange={(v) => { setPrefOnline(v); writePref(PREF_KEYS.online, v); }} />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Keluar untuk HP (di desktop ada di kolom kiri) */}
+                    <div className="mt-12 border-t border-[#0E0E0F] pt-4 md:hidden">
+                        <MonoButton variant="danger" onClick={() => signOut()}>Keluar</MonoButton>
+                    </div>
+                </div>
+            </section>
+
+            {deleteOpen && (
+                <Dialog label="Hapus akun" onClose={closeDelete}>
+                    <DialogHead title="Hapus akun?" onClose={closeDelete} />
+                    <div className="grid gap-4 px-5 py-5">
+                        <p className="text-[12px] leading-relaxed">Penghapusan akun belum otomatis. Untuk menghapus akun beserta karyamu secara permanen, hubungi pengurus dan kami akan memprosesnya secara manual.</p>
+                        <div className="flex flex-wrap gap-2">
+                            <Link to="/kotak-surat" className="oc-press oc-touch inline-flex items-center border border-[#0E0E0F] bg-[#0E0E0F] px-3 py-1.5 text-[#EDEDEB]">Hubungi pengurus</Link>
+                            <Button data-autofocus variant="ghost" size="sm" onClick={closeDelete}>Batal</Button>
                         </div>
                     </div>
-
-                    {/* Main Content Area */}
-                    <div className="flex-1 min-w-0">
-                        <motion.div
-                            key={activeTab}
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -20 }}
-                            transition={{ duration: 0.2 }}
-                            className="bg-[#0a0a0a] rounded-3xl border border-white/5 p-6 md:p-8 relative overflow-hidden"
-                        >
-                            {/* Decorative Background */}
-                            <div className="absolute top-0 right-0 w-96 h-96 bg-rose-500/5 blur-[100px] rounded-full pointer-events-none -translate-y-1/2 translate-x-1/2" />
-
-                            {activeTab === 'profile' && (
-                                <div className="space-y-8 relative z-10">
-                                    <h2 className="text-2xl font-bold flex items-center gap-2">
-                                        <User className="text-rose-500" size={24} /> Edit Profil
-                                    </h2>
-
-                                    {/* Avatar Upload */}
-                                    <div className="flex items-center gap-6">
-                                        <div className="relative group">
-                                            <div className="w-24 h-24 rounded-full overflow-hidden bg-black border-2 border-white/10 group-hover:border-rose-500/50 transition-colors">
-                                                <img
-                                                    src={avatarPreview || formData.avatar_url || `https://ui-avatars.com/api/?name=${formData.username}`}
-                                                    alt="Avatar"
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            </div>
-                                            <label className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition-opacity rounded-full backdrop-blur-sm">
-                                                <Camera size={24} className="text-white" />
-                                                <input
-                                                    type="file"
-                                                    className="hidden"
-                                                    accept="image/*"
-                                                    onChange={handleAvatarChange}
-                                                />
-                                            </label>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <h3 className="font-bold text-lg">{formData.username || 'User'}</h3>
-                                            <p className="text-sm text-gray-400">Allowed JPG, GIF or PNG. Max size of 2MB</p>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-6">
-                                        <div className="space-y-2">
-                                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Username</label>
-                                            <input
-                                                type="text"
-                                                value={formData.username}
-                                                onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                                                className="w-full bg-[#111] border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-rose-500/30 focus:ring-1 focus:ring-rose-500/30 transition-all"
-                                                placeholder="Username unik"
-                                            />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex justify-between items-center">
-                                                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Bio</label>
-                                                <span className="text-[10px] text-gray-600">{formData.bio.length}/200</span>
-                                            </div>
-                                            <textarea
-                                                value={formData.bio}
-                                                onChange={(e) => setFormData(prev => ({ ...prev, bio: e.target.value.slice(0, 200) }))}
-                                                className="w-full bg-[#111] border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-rose-500/30 focus:ring-1 focus:ring-rose-500/30 transition-all min-h-[100px] resize-none"
-                                                placeholder="Ceritakan sedikit tentang karya dan diri Anda..."
-                                            />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Website / Portfolio</label>
-                                            <div className="relative">
-                                                <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
-                                                <input
-                                                    type="url"
-                                                    value={formData.website}
-                                                    onChange={(e) => setFormData(prev => ({ ...prev, website: e.target.value }))}
-                                                    className="w-full bg-[#111] border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white focus:outline-none focus:border-rose-500/30 focus:ring-1 focus:ring-rose-500/30 transition-all"
-                                                    placeholder="https://your-portfolio.com"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex justify-end pt-4">
-                                        <button
-                                            onClick={handleSaveProfile}
-                                            disabled={isSaving}
-                                            className="bg-white text-black px-6 py-2.5 rounded-full font-bold hover:bg-gray-200 transition-colors flex items-center gap-2 disabled:opacity-50"
-                                        >
-                                            {isSaving ? 'Menyimpan...' : <><Save size={18} /> Simpan Perubahan</>}
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-
-                            {activeTab === 'account' && (
-                                <div className="space-y-8 relative z-10">
-                                    <h2 className="text-2xl font-bold flex items-center gap-2">
-                                        <Shield className="text-rose-500" size={24} /> Akun & Keamanan
-                                    </h2>
-
-                                    <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center gap-4">
-                                        <div className="p-3 rounded-full bg-blue-500/10 text-blue-500">
-                                            <Mail size={24} />
-                                        </div>
-                                        <div>
-                                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Email Terdaftar</label>
-                                            <div className="text-lg font-medium">{user?.email}</div>
-                                        </div>
-                                        <div className="ml-auto">
-                                            <span className="px-3 py-1 bg-green-500/10 text-green-500 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
-                                                <CheckCircle size={12} /> Terverifikasi
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <div className="border-t border-white/5 my-6" />
-
-                                    <div className="space-y-4">
-                                        <h3 className="text-lg font-bold">Ganti Password</h3>
-                                        <div className="grid gap-4 max-w-md">
-                                            <div className="space-y-2">
-                                                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Password Baru</label>
-                                                <div className="relative">
-                                                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
-                                                    <input
-                                                        type="password"
-                                                        value={passwordData.newPassword}
-                                                        onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
-                                                        className="w-full bg-[#111] border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white focus:outline-none focus:border-rose-500/30 focus:ring-1 focus:ring-rose-500/30 transition-all"
-                                                        placeholder="Minimal 6 karakter"
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Konfirmasi Password</label>
-                                                <div className="relative">
-                                                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
-                                                    <input
-                                                        type="password"
-                                                        value={passwordData.confirmPassword}
-                                                        onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                                                        className="w-full bg-[#111] border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white focus:outline-none focus:border-rose-500/30 focus:ring-1 focus:ring-rose-500/30 transition-all"
-                                                        placeholder="Ulangi password baru"
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <button
-                                            onClick={handlePasswordChange}
-                                            disabled={isSaving}
-                                            className="bg-white/10 border border-white/10 text-white px-6 py-2.5 rounded-full font-bold hover:bg-white/20 transition-colors disabled:opacity-50"
-                                        >
-                                            {isSaving ? 'Memproses...' : 'Ubah Password'}
-                                        </button>
-                                    </div>
-
-                                    <div className="border-t border-white/5 my-6" />
-
-                                    <div className="space-y-4">
-                                        <h3 className="text-lg font-bold text-red-500 flex items-center gap-2">Danger Zone</h3>
-                                        <p className="text-gray-400 text-sm">Tindakan ini tidak dapat dibatalkan. Menghapus akun akan menghilangkan semua data dan karya Anda secara permanen.</p>
-                                        <button
-                                            onClick={handleDeleteAccount}
-                                            className="bg-red-500/10 border border-red-500/30 text-red-500 px-6 py-2.5 rounded-full font-bold hover:bg-red-500/20 transition-colors flex items-center gap-2"
-                                        >
-                                            <Trash2 size={18} /> Hapus Akun
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-
-                            {activeTab === 'preferences' && (
-                                <div className="space-y-8 relative z-10">
-                                    <h2 className="text-2xl font-bold flex items-center gap-2">
-                                        <Bell className="text-rose-500" size={24} /> Preferensi & Notifikasi
-                                    </h2>
-
-                                    <div className="space-y-4">
-                                        <div className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5">
-                                            <div>
-                                                <h4 className="font-bold">Notifikasi Email</h4>
-                                                <p className="text-sm text-gray-400">Terima update tentang status karya dan berita platform.</p>
-                                            </div>
-                                            <label className="relative inline-flex items-center cursor-pointer">
-                                                <input type="checkbox" className="sr-only peer" defaultChecked />
-                                                <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
-                                            </label>
-                                        </div>
-
-                                        <div className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5">
-                                            <div>
-                                                <h4 className="font-bold">Tampilkan Status Online</h4>
-                                                <p className="text-sm text-gray-400">Izinkan anggota lain melihat status aktif Anda.</p>
-                                            </div>
-                                            <label className="relative inline-flex items-center cursor-pointer">
-                                                <input type="checkbox" className="sr-only peer" defaultChecked />
-                                                <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Global Message Toast */}
-                            <Toast
-                                isVisible={toast.isVisible}
-                                message={toast.message}
-                                type={toast.type}
-                                onClose={() => setToast(prev => ({ ...prev, isVisible: false }))}
-                            />
-                        </motion.div>
-                    </div>
-                </div>
-            </div>
-        </div>
+                </Dialog>
+            )}
+            {noticeNode}
+        </>
     );
 };

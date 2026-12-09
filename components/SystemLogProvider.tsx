@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { type LogEntry } from './CreationStudio/ControlCenter/LogContainer';
 import { useLocation } from 'react-router-dom';
+
+/** Satu baris log sistem (dulu didefinisikan di Studio lama). */
+export interface LogEntry {
+    id: string;
+    timestamp: number;
+    message: string;
+    type: 'info' | 'success' | 'error' | 'warning' | 'process';
+}
 
 interface SystemLogContextType {
     logs: LogEntry[];

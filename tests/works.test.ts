@@ -103,3 +103,32 @@ test('authErrorMessage menerjemahkan galat umum dan punya cadangan', () => {
   assert.match(authErrorMessage(null, 'login'), /Gagal masuk/);
   assert.match(authErrorMessage({ message: 'aneh' }, 'register'), /Gagal mendaftar/);
 });
+
+import { wrapTitle, typoCard, escapeXml } from '../lib/typoCard';
+
+test('wrapTitle membungkus, memotong kata panjang, dan memberi elipsis', () => {
+  assert.deepEqual(wrapTitle('Hujan di atas atap', 10, 3), ['Hujan di', 'atas atap']);
+  assert.equal(wrapTitle('x'.repeat(40), 10, 2)[0].length, 10);
+  const long = wrapTitle('satu dua tiga empat lima enam tujuh delapan sembilan sepuluh', 8, 2);
+  assert.equal(long.length, 2);
+  assert.ok(long[1].endsWith('…'));
+  assert.deepEqual(wrapTitle('', 10, 3), []);
+});
+
+test('typoCard: SVG valid, judul di-escape, kode memakai latar gelap', () => {
+  const svg = decodeURIComponent(typoCard('<script>alert(1)</script> & "x"', 'tulis').split(',')[1]);
+  assert.ok(!svg.includes('<script>'));
+  assert.ok(svg.includes('&lt;script&gt;') || svg.includes('&lt;'));
+  assert.ok(svg.includes('#FFE98A'));
+  assert.ok(decodeURIComponent(typoCard('Demo', 'kode').split(',')[1]).includes('fill="#0E0E0F"'));
+  assert.equal(escapeXml(`&<>"'`), '&amp;&lt;&gt;&quot;&apos;');
+});
+
+test('toPublicWork: tulisan dan kode tanpa gambar mendapat kartu tipografi, gambar asli tetap diutamakan', () => {
+  const base = { id: 'a', title: 'Puisi Hujan', author: 'x', author_id: null, division: 'writing', image_url: null, thumbnail_url: null, created_at: '2026-01-01' };
+  assert.match(toPublicWork({ ...base, type: 'text' }, null).image ?? '', /^data:image\/svg\+xml/);
+  assert.match(toPublicWork({ ...base, type: 'code' }, null).image ?? '', /^data:image\/svg\+xml/);
+  assert.equal(toPublicWork({ ...base, type: 'image' }, null).image, null);
+  assert.equal(toPublicWork({ ...base, type: 'text', thumbnail_url: 'https://x/y.webp' }, null).image, 'https://x/y.webp');
+  assert.equal(toPublicWork({ ...base, type: 'text' }, null).full, null);
+});

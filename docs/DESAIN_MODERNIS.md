@@ -67,10 +67,18 @@ Karya kurasi Instagram ada di tabel `works` produksi dengan tag `katalog-ig` (ga
 
 ## Rute dan halaman
 
-Semua rute publik memakai shell modern. Alamat lama dialihkan: `/division/*` ke `/edisi/:key`, `/story` ke `/cerita`, `/announcement` ke `/pengumuman`, `/gate` dan `/v5-launch` ke `/gabung`, `/karya/arsip` ke `/karya`. Yang masih bertema lama tinggal Studio, Pengaturan, dan Admin (`LEGACY_PREFIXES` di `App.tsx`). Login, Daftar, Profil, dan halaman karya `/karya/:id` sudah bertema Katalog; untuk memindahkannya, hapus prefiksnya dari daftar itu dan rakit halamannya dari `components/modern/ui.tsx`.
+Semua rute publik memakai shell modern. Alamat lama dialihkan: `/division/*` ke `/edisi/:key`, `/story` ke `/cerita`, `/announcement` ke `/pengumuman`, `/gate` dan `/v5-launch` ke `/gabung`, `/karya/arsip` ke `/karya`. Seluruh situs kini bertema Katalog. `Studio` dan `Admin` membawa kerangkanya sendiri (tanpa nav/footer situs; lihat `bare` di `App.tsx`); untuk memindahkannya, hapus prefiksnya dari daftar itu dan rakit halamannya dari `components/modern/ui.tsx`.
 
 ## Catatan
 
 - Ikon Ilustrasi belum ada di header Instagram, jadi edisi itu memakai titik warna. Perlu dibuat ikon baru yang cocok.
 - Logo di `public/brand/oc-mark.png` berasal dari tangkapan header beresolusi rendah (162×90 px). Ganti dengan berkas vektor atau PNG resolusi tinggi bila ada.
 - Gambar karya tidak disimpan di repo. Semuanya dibaca dari Supabase Storage.
+
+
+## Komponen dan gerak bersama (v6.2)
+
+- `components/modern/ui.tsx`: `PageHeader`, `Button` (varian solid, ghost, danger, yellow), `Tag`, `Rise`, `EmptyState`, `LoadingMark`.
+- `components/modern/Dialog.tsx`: modal bersama (fokus terkunci, Esc, kembali ke pemicu, lembar bawah di HP). Pakai untuk SETIAP konfirmasi; jangan `alert()`/`confirm()`.
+- Kelas gerak di `index.css`: `oc-fade-up` (atur urutan dengan `style={{ '--i': n }}`), `oc-press`, `oc-lift`, `oc-fill`, `oc-pop`, `oc-sheet`, `oc-pulse`, `oc-touch` (area sentuh 44 px di layar sentuh). Semua mati saat `prefers-reduced-motion`.
+- Admin: `components/admin/ui.tsx` (header, tab, sakelar, pager, notifikasi, dialog konfirmasi).

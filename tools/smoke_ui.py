@@ -7,7 +7,7 @@ import os, http.server, json, mimetypes, socketserver, sys, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-root = Path(sys.argv[1]) / "dist"
+root = Path(sys.argv[1]) / os.environ.get("OC_DIST", "dist")
 CACHE_KEY = "ourcreativity_contributors_v6_cache"
 fails = []
 

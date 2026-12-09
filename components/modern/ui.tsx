@@ -70,3 +70,35 @@ export const EmptyState: React.FC<{ title: string; hint?: string; action?: React
     {action && <div className="mt-3">{action}</div>}
   </div>
 );
+
+/* ------------------------------------------------------------------ Tombol bersama */
+type BtnVariant = 'solid' | 'ghost' | 'danger' | 'yellow';
+const BTN: Record<BtnVariant, string> = {
+  solid: 'oc-fill border-[#0E0E0F] bg-[#0E0E0F] text-[#EDEDEB] hover:bg-transparent hover:text-[#0E0E0F]',
+  ghost: 'border-[#0E0E0F]/40 bg-transparent text-[#0E0E0F] hover:border-[#0E0E0F]',
+  danger: 'border-[#B3261E] bg-[#B3261E] text-[#EDEDEB] hover:bg-[#8E1D17]',
+  yellow: 'border-[#0E0E0F] bg-[#FFE98A] text-[#0E0E0F] hover:bg-[#FFDF55]',
+};
+
+export const Button = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: 'sm' | 'md' }>(
+  ({ variant = 'solid', size = 'md', className = '', type = 'button', ...rest }, ref) => (
+    <button
+      ref={ref}
+      type={type}
+      {...rest}
+      className={`oc-press oc-touch inline-flex items-center justify-center gap-2 border font-display font-semibold tracking-tight disabled:pointer-events-none disabled:opacity-50 ${size === 'sm' ? 'px-3 py-1.5 text-[13px]' : 'px-5 py-3 text-[15px]'} ${BTN[variant]} ${className}`}
+    />
+  ),
+);
+Button.displayName = 'Button';
+
+/** Lencana kecil bergaya mono (status, jenis). */
+export const Tag: React.FC<{ children: React.ReactNode; tone?: 'ink' | 'yellow' | 'danger' | 'quiet' }> = ({ children, tone = 'quiet' }) => {
+  const cls = { ink: 'bg-[#0E0E0F] text-[#EDEDEB]', yellow: 'bg-[#FFE98A] text-[#0E0E0F]', danger: 'bg-[#B3261E] text-[#EDEDEB]', quiet: 'border border-[#0E0E0F]/25 text-[#55555A]' }[tone];
+  return <span className={`inline-block px-2 py-0.5 font-mono text-[10px] ${cls}`}>{children}</span>;
+};
+
+/** Pembungkus muncul-naik dengan urutan (--i). */
+export const Rise: React.FC<{ i?: number; className?: string; children: React.ReactNode }> = ({ i = 0, className = '', children }) => (
+  <div className={`oc-fade-up ${className}`} style={{ ['--i' as string]: i } as React.CSSProperties}>{children}</div>
+);

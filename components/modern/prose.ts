@@ -1,0 +1,3 @@
+/** Gaya bacaan tulisan, dipakai pembaca di /karya/:id dan editor Studio supaya apa yang ditulis sama dengan apa yang dibaca. */
+export const PROSE =
+  'oc-prose font-editorial text-[clamp(1.1rem,1.6vw,1.35rem)] leading-[1.75] text-[#1A1A1C] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-[#0E0E0F] [&_blockquote]:pl-4 [&_blockquote]:italic [&_h1]:mt-8 [&_h1]:font-display [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-6 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-6 [&_img]:max-w-full [&_ol]:ml-6 [&_ol]:list-decimal [&_p]:my-4 [&_ul]:ml-6 [&_ul]:list-disc';

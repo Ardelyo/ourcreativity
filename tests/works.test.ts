@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickImage, isVideoUrl, toPublicWork, ratioFor, formatNo, hashString, edisiOf, isMissingColumn } from '../lib/works';
+import { pickImage, isVideoUrl, toPublicWork, ratioFor, formatNo, hashString, edisiOf, isMissingColumn, youtubeId, slideImages } from '../lib/works';
 
 test('pickImage memilih thumbnail, lalu image_url, dan menolak berkas video', () => {
   assert.equal(pickImage({ thumbnail_url: 'https://x/t.jpg', image_url: 'https://x/a.jpg' }), 'https://x/t.jpg');
@@ -64,4 +64,21 @@ test('isMissingColumn mengenali database yang belum dimigrasi', () => {
   assert.ok(isMissingColumn({ message: 'column "status" does not exist' }));
   assert.ok(!isMissingColumn({ code: '42501', message: 'permission denied' }));
   assert.ok(!isMissingColumn(null));
+});
+
+test('youtubeId mengenali semua bentuk tautan YouTube dan menolak yang lain', () => {
+  assert.equal(youtubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://www.youtube.com/watch?feature=share&v=dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://youtu.be/dQw4w9WgXcQ?t=3'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://www.youtube.com/embed/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeId('https://evil.example/watch?v=dQw4w9WgXcQ'), null);
+  assert.equal(youtubeId(null), null);
+});
+
+test('slideImages memakai semua slide, jatuh ke gambar utama, dan membuang berkas video', () => {
+  assert.deepEqual(slideImages({ slides: [{ content: 'https://x/1.jpg' }, { content: 'https://x/2.jpg' }], image_url: 'https://x/c.jpg' }), ['https://x/1.jpg', 'https://x/2.jpg']);
+  assert.deepEqual(slideImages({ slides: [], image_url: 'https://x/c.jpg' }), ['https://x/c.jpg']);
+  assert.deepEqual(slideImages({ slides: null, image_url: 'https://x/c.mp4' }), []);
+  assert.deepEqual(slideImages({ slides: [{ content: 'javascript:alert(1)' }], image_url: null }), []);
 });

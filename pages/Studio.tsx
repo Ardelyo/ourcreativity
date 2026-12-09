@@ -488,21 +488,24 @@ export const Studio = () => {
                 updated_at: new Date().toISOString()
             };
 
-            const { error: dbError } = await supabase.from('works').insert([payload]);
+            // status ditentukan trigger database: anggota yang sudah disetujui langsung terbit, akun baru menunggu pengurus.
+            const { data: created, error: dbError } = await supabase.from('works').insert([payload]).select('id, status').single();
             if (dbError) throw dbError;
+            const isPending = created?.status === 'pending';
 
             console.log("[Studio] Publish successful!");
-            addLog("Karya berhasil dipublikasikan ke server!", 'success');
-            toast.success('Karya berhasil dipublikasikan!');
+            addLog(isPending ? "Karya terkirim dan menunggu persetujuan pengurus." : "Karya berhasil dipublikasikan ke server!", 'success');
+            toast.success(isPending ? 'Karya terkirim. Akan tampil di Katalog setelah disetujui pengurus.' : 'Karya berhasil dipublikasikan!', { duration: isPending ? 6000 : 3000 });
 
             // Invalidate query biar data update
             await queryClient.invalidateQueries({ queryKey: ['works'] });
-            await queryClient.refetchQueries({ queryKey: ['works'] });
+            await queryClient.invalidateQueries({ queryKey: ['public-works'] });
 
             setPublishProgress({ percent: 100, message: 'Berhasil!' });
             handleDeleteDraft(currentDraftId!); // hapus dari draft abis publish
             reportLoadingComplete();
-            setTimeout(() => navigate('/karya'), 800);
+            // Karya yang menunggu hanya terlihat pemiliknya, jadi arahkan ke halamannya; yang terbit kembali ke Katalog.
+            setTimeout(() => navigate(isPending && created?.id ? `/karya/${created.id}` : '/karya'), 800);
         } catch (err: any) {
             console.error("[Studio] Publish error:", err);
             addLog(`Error Publikasi: ${err.message || 'Kesalahan Server'}`, 'error');

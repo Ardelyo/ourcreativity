@@ -17,6 +17,7 @@ export interface WorkRow {
   embed_url?: string | null;
   link?: string | null;
   tags?: string[] | null;
+  slides?: { content?: string }[] | null;
   /** 'pending' | 'published' | 'rejected'. Tidak ada sebelum migrasi 20261209 diterapkan. */
   status?: string | null;
   moderation_note?: string | null;
@@ -121,3 +122,18 @@ const RATIOS = [0.8, 1, 1.25, 0.75, 1.5, 0.9];
 export const ratioFor = (id: string): number => RATIOS[hashString(id) % RATIOS.length];
 
 export const formatNo = (n: number): string => String(n).padStart(3, '0');
+
+/** ID video YouTube dari tautan watch, youtu.be, shorts, atau embed. null bila bukan YouTube. */
+export const youtubeId = (url: string | null | undefined): string | null => {
+  if (!url) return null;
+  const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+};
+
+/** Daftar URL gambar sebuah karya bergambar: semua slide bila ada, jika tidak gambar utamanya. */
+export const slideImages = (row: Pick<WorkRow, 'slides' | 'image_url'>): string[] => {
+  const fromSlides = (row.slides ?? []).map((s) => s?.content?.trim() ?? '').filter((u) => /^(https?:)?\/\//.test(u) || u.startsWith('/'));
+  if (fromSlides.length) return fromSlides;
+  const img = row.image_url?.trim();
+  return img && !isVideoUrl(img) ? [img] : [];
+};

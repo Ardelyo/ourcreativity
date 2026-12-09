@@ -1,3 +1,4 @@
+/* global console */
 // Uji kebijakan database (RLS + trigger) di Postgres sungguhan yang berjalan di Node (PGlite), tanpa jaringan.
 // Memuat baseline skema produksi (supabase/baseline) lalu migrasi baru, kemudian menjalankan skenario per peran.
 // Pakai: node tests/db/rls.mjs

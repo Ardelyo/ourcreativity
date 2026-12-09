@@ -9,7 +9,7 @@ import { Cursor } from './components/modern/Cursor';
 import { ScrollProgress } from './components/modern/ScrollProgress';
 import { LoadingMark } from './components/modern/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { AuthProvider } from './components/AuthProvider';
+import { AuthProvider, useAuth } from './components/AuthProvider';
 // Halaman yang dimuat secara eager
 import { Home } from './pages/Home';
 import { Login } from './pages/Auth/Login';
@@ -17,6 +17,7 @@ import { Register } from './pages/Auth/Register';
 
 // Halaman yang dimuat secara lazy (biar enteng pas buka awal)
 const KaryaGaleri = React.lazy(() => import('./pages/KaryaGaleri'));
+const KaryaDetail = React.lazy(() => import('./pages/KaryaDetail'));
 const EdisiIndex = React.lazy(() => import('./pages/Edisi').then(module => ({ default: module.EdisiIndex })));
 const EdisiDetail = React.lazy(() => import('./pages/Edisi').then(module => ({ default: module.EdisiDetail })));
 const NotFound = React.lazy(() => import('./pages/NotFound'));
@@ -40,6 +41,12 @@ const AdminUsers = React.lazy(() => import('./pages/Admin/Users').then(module =>
 const AdminContent = React.lazy(() => import('./pages/Admin/Content').then(module => ({ default: module.Content })));
 const AdminAnnouncements = React.lazy(() => import('./pages/Admin/Announcements').then(module => ({ default: module.Announcements })));
 const AdminSettings = React.lazy(() => import('./pages/Admin/Settings').then(module => ({ default: module.Settings })));
+
+// Moderator tidak punya dasbor: langsung ke antrean konten.
+const AdminHome = () => {
+  const { profile } = useAuth();
+  return profile?.role === 'admin' ? <AdminDashboard /> : <Navigate to="/admin/content" replace />;
+};
 
 import { LoadingTimeoutProvider, useLoadingStatus } from './components/LoadingTimeoutProvider';
 import { SystemLogProvider } from './components/SystemLogProvider';
@@ -94,6 +101,7 @@ const AnimatedRoutes = () => {
               <Route path="/register" element={<MotionPage><Register /></MotionPage>} />
               <Route path="/karya" element={<MotionPage><KaryaGaleri /></MotionPage>} />
               <Route path="/karya/arsip" element={<Navigate to="/karya" replace />} />
+              <Route path="/karya/:id" element={<MotionPage><KaryaDetail /></MotionPage>} />
               <Route path="/edisi" element={<MotionPage><EdisiIndex /></MotionPage>} />
               <Route path="/edisi/:key" element={<MotionPage><EdisiDetail /></MotionPage>} />
               <Route path="/tim" element={<MotionPage><Tim /></MotionPage>} />
@@ -119,15 +127,16 @@ const AnimatedRoutes = () => {
 
               {/* Rute Admin */}
               <Route path="/admin" element={
-                <AdminGuard>
+                <AdminGuard roles={['admin', 'moderator']}>
                   <AdminLayout />
                 </AdminGuard>
               }>
-                <Route index element={<AdminDashboard />} />
-                <Route path="users" element={<AdminUsers />} />
+                <Route index element={<AdminHome />} />
+                <Route path="users" element={<AdminGuard><AdminUsers /></AdminGuard>} />
+                {/* Antrean konten boleh dipegang moderator; sisanya khusus admin. */}
                 <Route path="content" element={<AdminContent />} />
-                <Route path="announcements" element={<AdminAnnouncements />} />
-                <Route path="settings" element={<AdminSettings />} />
+                <Route path="announcements" element={<AdminGuard><AdminAnnouncements /></AdminGuard>} />
+                <Route path="settings" element={<AdminGuard><AdminSettings /></AdminGuard>} />
               </Route>
               <Route path="*" element={<MotionPage><NotFound /></MotionPage>} />
             </Routes>

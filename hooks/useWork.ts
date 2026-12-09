@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
-import { toPublicWork, type PublicWork, type WorkRow } from '../lib/works';
+import { slideImages, toPublicWork, type PublicWork, type WorkRow } from '../lib/works';
 import { mapKurasi } from './useWorks';
 
 const DETAIL_COLUMNS =
-  'id, title, author, author_id, division, type, image_url, thumbnail_url, link, tags, created_at, description, content, code_language, embed_url';
+  'id, title, author, author_id, division, type, image_url, thumbnail_url, link, tags, created_at, description, content, code_language, embed_url, slides';
 
 export interface WorkDetail extends PublicWork {
   description: string | null;
@@ -13,6 +13,8 @@ export interface WorkDetail extends PublicWork {
   codeLanguage: string | null;
   embedUrl: string | null;
   authorId: string | null;
+  /** Semua gambar karya bergambar (slide), atau satu gambar utama. */
+  images: string[];
   tags: string[];
   moderationNote: string | null;
 }
@@ -24,6 +26,7 @@ export const toWorkDetail = (row: WorkRow, username: string | null): WorkDetail 
   codeLanguage: row.code_language ?? null,
   embedUrl: row.embed_url ?? null,
   authorId: row.author_id,
+  images: slideImages(row),
   tags: (row.tags ?? []).filter((t) => t !== 'katalog-ig'),
   moderationNote: row.moderation_note ?? null,
 });

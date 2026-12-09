@@ -265,14 +265,14 @@ export const Content = () => {
                                         </div>
                                         {work.status === 'rejected' && work.moderation_note && <p className="mt-2 text-xs text-rose-300">Catatan: {work.moderation_note}</p>}
                                     </div>
-                                    <div className="mt-auto flex items-center gap-2">
+                                    <div className="mt-auto flex flex-wrap items-center gap-2">
                                         {work.status !== 'published' && (
-                                            <button disabled={busy} onClick={() => moderate.mutate({ ids: [work.id], status: 'published' })} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-black hover:bg-emerald-400 disabled:opacity-50" title="Setujui">
+                                            <button disabled={busy} onClick={() => moderate.mutate({ ids: [work.id], status: 'published' })} className="min-w-[88px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-black hover:bg-emerald-400 disabled:opacity-50" title="Setujui">
                                                 <Check size={14} /> Setujui
                                             </button>
                                         )}
                                         {work.status !== 'rejected' && (
-                                            <button disabled={busy} onClick={() => { setNote(''); setDialog({ kind: 'reject', ids: [work.id], title: work.title }); }} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-bold hover:bg-white/10 disabled:opacity-50" title="Tolak">
+                                            <button disabled={busy} onClick={() => { setNote(''); setDialog({ kind: 'reject', ids: [work.id], title: work.title }); }} className="min-w-[88px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-bold hover:bg-white/10 disabled:opacity-50" title="Tolak">
                                                 <X size={14} /> Tolak
                                             </button>
                                         )}

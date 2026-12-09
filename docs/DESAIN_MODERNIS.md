@@ -67,7 +67,7 @@ Karya kurasi Instagram ada di tabel `works` produksi dengan tag `katalog-ig` (ga
 
 ## Rute dan halaman
 
-Semua rute publik memakai shell modern. Alamat lama dialihkan: `/division/*` ke `/edisi/:key`, `/story` ke `/cerita`, `/announcement` ke `/pengumuman`, `/gate` dan `/v5-launch` ke `/gabung`, `/karya/arsip` ke `/karya`. Yang masih bertema lama hanya halaman akun (`LEGACY_PREFIXES` di `App.tsx`: login, daftar, studio, pengaturan, profil, admin); untuk memindahkannya, hapus prefiksnya dari daftar itu dan rakit halamannya dari `components/modern/ui.tsx`.
+Semua rute publik memakai shell modern. Alamat lama dialihkan: `/division/*` ke `/edisi/:key`, `/story` ke `/cerita`, `/announcement` ke `/pengumuman`, `/gate` dan `/v5-launch` ke `/gabung`, `/karya/arsip` ke `/karya`. Yang masih bertema lama tinggal Studio, Pengaturan, dan Admin (`LEGACY_PREFIXES` di `App.tsx`). Login, Daftar, Profil, dan halaman karya `/karya/:id` sudah bertema Katalog; untuk memindahkannya, hapus prefiksnya dari daftar itu dan rakit halamannya dari `components/modern/ui.tsx`.
 
 ## Catatan
 

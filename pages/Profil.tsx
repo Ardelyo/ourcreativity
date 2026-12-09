@@ -119,9 +119,9 @@ export const Profil: React.FC = () => {
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="break-words font-display text-[clamp(2.4rem,7vw,6rem)] font-bold leading-[0.9] tracking-[-0.05em]">@{profile.username}</h1>
+            <h1 className="break-words pb-1 font-display text-[clamp(2.4rem,7vw,6rem)] font-bold leading-[0.95] tracking-[-0.05em]">@{profile.username}</h1>
             {profile.bio && <p className="mt-4 max-w-[60ch] whitespace-pre-line text-[clamp(1rem,1.4vw,1.15rem)] leading-relaxed text-[#2B2B2E]">{profile.bio}</p>}
-            <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px] text-[#55555A]">
+            <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px] text-[#55555A]">
               <span>{published} karya terbit</span>
               {profile.created_at && <span>Bergabung {new Date(profile.created_at).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</span>}
               {site && <a href={site} target="_blank" rel="noopener noreferrer nofollow" className="border-b border-[#0E0E0F] pb-0.5 text-[#0E0E0F]">{site.replace(/^https?:\/\//, '').replace(/\/$/, '')} ↗</a>}

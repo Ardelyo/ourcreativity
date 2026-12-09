@@ -8,6 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Belum dirilis]
 
+### Platform Katalog (v6.1): moderasi, halaman karya, dan akun bertema Katalog
+
+**Migrasi database wajib** [`20261209_works_moderation.sql`](supabase/migrations/20261209_works_moderation.sql) (belum diterapkan di produksi; terapkan di cabang/staging dulu, lalu produksi SEBELUM deploy frontend ini, lihat docs/RENCANA_PLATFORM.md).
+
+- **Moderasi:** `works.status` (`pending`, `published`, `rejected`). Anggota yang sudah disetujui langsung terbit; akun baru menunggu pengurus. Status ditentukan trigger di server, bukan klien. Publik hanya melihat karya terbit; pemilik melihat semua karyanya; admin dan moderator melihat semuanya. Karya yang ditolak kembali ke antrean bila diedit.
+- **Peran moderator** (`profiles.role = 'moderator'`): hanya antrean konten dan laporan, tanpa hapus dan tanpa menu admin lain.
+- **Laporan karya:** tabel `work_reports`, tombol Laporkan di halaman karya (satu laporan per orang per karya).
+- **Hapus karya sendiri** (sebelumnya hanya admin yang bisa).
+- **Keamanan:** bucket `works` dibatasi ke gambar dan video (sebelumnya semua tipe berkas termasuk HTML/SVG).
+- **Halaman karya** `/karya/:id`: tulisan terbaca penuh (disanitasi), kode berjalan di iframe tersandbox, video (YouTube nocookie atau berkas), carousel slide, kredit kurasi, bagikan, hapus, laporkan. Lightbox menaut ke sana.
+- **Antrean moderasi** di Admin: tab Menunggu, Laporan, Semua karya; setujui atau tolak dengan catatan; dialog hapus berbahasa Indonesia.
+- **Login, Daftar, Profil** bertema Katalog. Galat auth dalam bahasa Indonesia, validasi username (huruf kecil, angka, titik, garis bawah, 3 sampai 24 karakter), tanpa `alert()`. Profil menjadi portofolio: filter edisi, lencana Menunggu/Ditolak, Edit untuk pemilik.
+- **Studio:** setelah publikasi, akun baru diberi tahu karyanya menunggu dan dibawa ke halaman karyanya. Menawarkan Fotografi dan Ilustrasi.
+- **Perbaikan bug:** modal edit karya lama menulis nilai divisi (`web-design`, `graphic`) yang tidak dikenal Katalog sehingga karya yang diedit salah masuk edisi. Digantikan `EditWorkDialog` dengan satu daftar edisi (`DIVISI_OPTIONS`).
+- Katalog memuat sampai 2.000 karya dengan paginasi (sebelumnya terpotong di 240). `useWorks` menyaring `status = 'published'` secara eksplisit dan jatuh kembali ke kueri lama bila migrasi belum diterapkan.
+- Menu HP punya tautan Unggah karya; `/gabung` menambah langkah buat akun. Versi 6.1.0.
+- **Uji:** `npm run test:db` menjalankan 32 skenario RLS di Postgres sungguhan (PGlite, tanpa jaringan); `tools/flows_platform.py` menambah alur detail karya, laporan, moderasi, Studio, Login, Daftar, Profil. Keduanya masuk CI. Mock Supabase dipisah ke `tools/supa_mock.py`.
+- **Dihapus:** Profile.tsx lama, EditWorkModal, ImmersiveDetailView, ShareModal, KaryaCard.
+- **Belum:** Studio, Pengaturan, dan Admin masih bertema gelap lama. Fitur suka, komentar, dan ikuti tidak ditampilkan lagi. Detail di [docs/RENCANA_PLATFORM.md](docs/RENCANA_PLATFORM.md).
+
+---
+
+## [6.0 sebelum dirilis]
+
 ### Desain modernis untuk Home dan Katalog Karya
 
 - **Home** ditulis ulang: hero globe karya yang bisa diputar, ticker akun, daftar tujuh edisi dengan pratinjau yang mengikuti kursor, tabel program, dan ajakan gabung.

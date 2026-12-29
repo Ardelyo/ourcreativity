@@ -3,7 +3,7 @@ import { injectSpeedInsights } from '@vercel/speed-insights';
 import { EDISI, ikonSvg, tandaSvg } from './tanda';
 import { halamanDituju, kabarKoding } from './jadwal';
 import type { Brankas } from './brankas';
-import type { Karya } from './karya';
+import { ambilKarya, type Karya } from './karya';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -87,6 +87,7 @@ const tampilkanKarya = (k: Karya | null) => {
 
 const mulaiBrankas = async () => {
   try {
+    const karya = ambilKarya(); // jalan bersamaan dengan unduhan three.js
     const [{ buatBrankas }] = await Promise.all([
       import('./brankas'),
       Promise.race([Promise.all([document.fonts.load('800 74px Archivo'), document.fonts.load('600 38px Archivo')]), new Promise((r) => setTimeout(r, 1500))]),
@@ -119,6 +120,7 @@ const mulaiBrankas = async () => {
       },
       onPilih: tampilkanKarya,
       onKarya: (n) => (totalKarya = n),
+      karya,
     });
     akar.classList.add('siap');
     ukur();

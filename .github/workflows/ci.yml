@@ -26,6 +26,14 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_ANON_KEY: ci-placeholder
+          # Situs penuh tetap dibangun dan diuji selama mode pemeliharaan aktif di produksi.
+          VITE_MAINTENANCE: '0'
+      - name: Build halaman pemeliharaan
+        run: npx vite build --outDir dist-pemeliharaan
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder
+          VITE_MAINTENANCE: '1'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -39,6 +47,10 @@ jobs:
           PW_CHANNEL: ''
       - name: Uji asap UI (favicon, robots, share, Tim)
         run: python tools/smoke_ui.py .
+        env:
+          PW_CHANNEL: ''
+      - name: Uji asap halaman pemeliharaan
+        run: python tools/smoke_pemeliharaan.py .
         env:
           PW_CHANNEL: ''
       - name: Uji alur login, admin, avatar, publikasi Studio (Supabase di-mock)

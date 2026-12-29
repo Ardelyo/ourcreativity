@@ -19,6 +19,8 @@ Selamat datang di dokumentasi resmi OurCreativity. Semua dokumentasi kini tersed
 *   **[Halaman](HALAMAN.md)**  
     Dokumentasi detail untuk setiap halaman aplikasi (Home, Karya, Tim, Story, Info).
 
+*   **[Mode Pemeliharaan](PEMELIHARAAN.md)**  
+    Cara menutup dan membuka situs, konsep halaman brankas, dan arah desain 2027.
 *   **[Panduan Deployment](PANDUAN_DEPLOYMENT.md)**  
     Langkah-langkah lengkap untuk men-deploy aplikasi ke Vercel, Netlify, dan platform lainnya.
 

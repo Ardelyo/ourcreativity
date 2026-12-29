@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { EDISI, TANDA_BADAN, TANDA_BOX, TANDA_IRIS, TANDA_LENGAN, TANDA_MATA, TANDA_PUPIL, ikonSvg } from './tanda';
-import { ambilKarya, sebar, type Karya } from './karya';
+import { sebar, type Karya } from './karya';
 
 const TINTA = '#0E0E0F';
 const MERAH = '#C4161C';
@@ -34,6 +34,8 @@ export interface OpsiBrankas {
   onIntip: (terbuka: boolean) => void;
   onPilih: (k: Karya | null) => void;
   onKarya: (total: number) => void;
+  /** Daftar karya, sudah mulai diambil sebelum three.js selesai diunduh. */
+  karya: Promise<Karya[]>;
 }
 
 export interface Brankas {
@@ -393,7 +395,10 @@ export function buatBrankas(o: OpsiBrankas): Brankas {
   const aPos = new THREE.InstancedBufferAttribute(new Float32Array(JUMLAH_KARTU * 3), 3);
   const aUv = new THREE.InstancedBufferAttribute(new Float32Array(JUMLAH_KARTU * 4), 4);
   const aUkur = new THREE.InstancedBufferAttribute(new Float32Array(JUMLAH_KARTU * 2), 2);
-  const aAda = new THREE.InstancedBufferAttribute(new Float32Array(JUMLAH_KARTU).fill(1), 1);
+  const aAda = new THREE.InstancedBufferAttribute(new Float32Array(JUMLAH_KARTU), 1);
+  // Kartu baru muncul setelah fotonya siap, jadi kotak warna polos tidak terlihat selama menunggu.
+  const siapKartu = new Uint8Array(JUMLAH_KARTU);
+  let jumlahSiap = 0;
   const setKartu = (i: number, w: number, h: number) => {
     // Gambar diletakkan utuh di sel (tanpa potong); ukuran kartu mengikuti rasio aslinya.
     const s = Math.min((SEL_W - 4) / w, (SEL_H - 4) / h);
@@ -429,38 +434,81 @@ export function buatBrankas(o: OpsiBrankas): Brankas {
   akar.add(bola);
 
   let isi: Karya[] = [];
+  const munculkan = (i: number) => {
+    if (siapKartu[i]) return;
+    siapKartu[i] = 1;
+    jumlahSiap++;
+    segar();
+  };
+  /** Kembangkan kartu yang fotonya sudah siap. `laju` 1 = langsung penuh. */
+  const kembangkan = (laju: number) => {
+    let berubah = false;
+    for (let i = 0; i < JUMLAH_KARTU; i++) {
+      const a = aAda.getX(i);
+      if (!siapKartu[i] || a === 1) continue;
+      const b = a + (1 - a) * laju;
+      aAda.setX(i, b > 0.995 ? 1 : b);
+      berubah = true;
+    }
+    if (berubah) aAda.needsUpdate = true;
+  };
+  const muatFoto = (url: string): Promise<HTMLImageElement | null> =>
+    new Promise((selesai) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const batas = window.setTimeout(() => {
+        img.onload = img.onerror = null;
+        img.src = '';
+        selesai(null);
+      }, 15000);
+      img.onload = () => {
+        window.clearTimeout(batas);
+        selesai(img);
+      };
+      img.onerror = () => {
+        window.clearTimeout(batas);
+        selesai(null);
+      };
+      img.src = url;
+    });
   const muatKarya = async () => {
-    const semua = await ambilKarya();
-    if (!semua.length) return;
+    const semua = await o.karya;
+    if (!semua.length) {
+      // Katalog tidak bisa dibaca: isi dengan kartu warna edisi.
+      for (let i = 0; i < JUMLAH_KARTU; i++) munculkan(i);
+      return;
+    }
     o.onKarya(semua.length);
     isi = sebar(semua, JUMLAH_KARTU);
-    let kotor = false;
-    const unggah = window.setInterval(() => {
-      if (!kotor) return;
-      kotor = false;
+    // Foto yang sudah digambar baru dimunculkan setelah atlas dikirim ke GPU.
+    let digambar: number[] = [];
+    const kirim = () => {
+      if (!digambar.length) return;
       petaAtlas.needsUpdate = true;
-      segar();
-    }, 350);
-    const antre = isi.map((k, i) => ({ k, i }));
+      digambar.forEach(munculkan);
+      digambar = [];
+    };
+    const unggah = window.setInterval(kirim, 250);
+    // Kartu yang menghadap pengunjung dimuat lebih dulu.
+    const antre = isi.map((k, i) => ({ k, i })).sort((a, b) => aPos.getZ(b.i) - aPos.getZ(a.i));
     const pekerja = async () => {
       for (let j = antre.shift(); j; j = antre.shift()) {
         const { k, i } = j;
-        await new Promise<void>((selesai) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-            ga.clearRect((i % KOLOM) * SEL_W, Math.floor(i / KOLOM) * SEL_H, SEL_W, SEL_H);
-            ga.drawImage(img, ...setKartu(i, img.naturalWidth, img.naturalHeight));
-            kotor = true;
-            selesai();
-          };
-          img.onerror = () => selesai();
-          img.src = k.gambar;
-        });
+        let img = await muatFoto(k.gambar);
+        if (!img) {
+          await new Promise((z) => window.setTimeout(z, 900));
+          img = await muatFoto(k.gambar);
+        }
+        if (img) {
+          ga.clearRect((i % KOLOM) * SEL_W, Math.floor(i / KOLOM) * SEL_H, SEL_W, SEL_H);
+          ga.drawImage(img, ...setKartu(i, img.naturalWidth, img.naturalHeight));
+        }
+        digambar.push(i); // gagal dua kali: kartu warnanya tetap dipakai supaya bola tidak bolong
       }
     };
-    await Promise.all(Array.from({ length: 8 }, pekerja));
-    window.setTimeout(() => window.clearInterval(unggah), 800);
+    await Promise.all(Array.from({ length: 24 }, pekerja));
+    window.clearInterval(unggah);
+    kirim();
   };
   void muatKarya();
 
@@ -536,6 +584,7 @@ export function buatBrankas(o: OpsiBrankas): Brankas {
     let pilih = -1;
     let zDepan = Infinity;
     for (let i = 0; i < JUMLAH_KARTU; i++) {
+      if (!siapKartu[i]) continue;
       v.fromBufferAttribute(aPos, i).applyMatrix4(bola.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
       const z = -v.z;
       const f = (0.5 * ukuran.h) / Math.tan((camera.fov * Math.PI) / 360) / z;
@@ -686,11 +735,15 @@ export function buatBrankas(o: OpsiBrankas): Brankas {
       s.guncang = s.miringX = s.miringY = 0;
       if (!perluGambar) return;
       perluGambar = false;
+      kembangkan(1);
       gambar();
       return;
     }
     const k = (r: number) => 1 - Math.pow(1 - r, dt);
+    kembangkan(k(0.14));
     if (s.fase === 'intro') {
+      // Pintu menunggu sampai karya di depan terlihat, paling lama 2,2 detik.
+      if (jumlahSiap < 18 && now - mulai < 2200) s.t0 = now;
       const t = (now - s.t0) / 1000;
       // Pintu menutup dengan berat, membanting, lalu gagang berputar dan tujuh baut mengunci.
       const tutup = clamp((t - 0.5) / 0.95);
@@ -734,7 +787,8 @@ export function buatBrankas(o: OpsiBrankas): Brankas {
   };
 
   // Kerangka pertama digambar setelah font siap, karena angka tahun dan ukiran memakai Archivo.
-  s.t0 = performance.now();
+  const mulai = performance.now();
+  s.t0 = mulai;
   requestAnimationFrame(langkah);
 
   return {

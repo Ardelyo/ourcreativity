@@ -1,335 +1,113 @@
-<div align="center">
+<p align="center"><a href="https://ourcreativity.vercel.app"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/lukis/banner-diam.webp"><img align="top" width="100%" src="docs/lukis/banner.webp" alt="bikin bareng. OurCreativity, komunitas 3.000+ kreator dan developer muda Indonesia."></picture></a><a href="https://ourcreativity.vercel.app"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/lukis/cara-kerja-diam.webp"><img align="top" width="100%" src="docs/lukis/cara-kerja.webp" alt="Cara kerja OurCreativity. 1, pilih: gambar, tulisan, kode, atau video. 2, bikin: susun karyanya di Creation Studio dari browser. 3, kirim: sekali terbit, karya dan berkasnya langsung tersimpan. 4, rame: muncul di galeri Karya, anggota lain bisa suka dan komentar."></picture></a></p>
 
-# 🎨 OurCreativity
+<p align="center">
+  <a href="https://ourcreativity.vercel.app"><b>Buka situs</b></a> &nbsp;·&nbsp;
+  <a href="#jalankan-di-laptopmu"><b>Mulai ngoding</b></a> &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md"><b>Cara ikut bantu</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Ardelyo/ourcreativity/discussions"><b>Diskusi</b></a> &nbsp;·&nbsp;
+  <a href="#in-english"><b>In English</b></a>
+</p>
 
-### Revolution Edition v5.0
+**OurCreativity** itu rumah buat anak muda yang suka bikin sesuatu. Ada yang gambar, ada yang nulis, ada yang ngoding, ada yang bikin meme. Di sini karyanya dipajang, dilihat, dan dikomentari bareng.
 
-![Version](https://img.shields.io/badge/Versi-5.0.0-0D1117?style=for-the-badge&labelColor=1a1a2e)
-![Status](https://img.shields.io/badge/Status-Aktif-00d26a?style=for-the-badge&labelColor=1a1a2e)
-![License](https://img.shields.io/badge/Lisensi-MIT-blue?style=for-the-badge&labelColor=1a1a2e)
+> [!NOTE]
+> Situsnya lagi ditutup sebentar dan dibuka lagi di 2027 dengan tampilan baru, **Katalog**. Kodenya tetap bisa kamu jalankan dan bantu kembangkan. Detailnya di [docs/PEMELIHARAAN.md](docs/PEMELIHARAAN.md).
 
-![React](https://img.shields.io/badge/React-19.2.0-61DAFB?style=flat-square&logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.8.2-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-6.2.0-646CFF?style=flat-square&logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-Latest-FF0055?style=flat-square&logo=framer&logoColor=white)
+## Lima divisi, satu galeri
 
-<br/>
+| Divisi | Isinya |
+|:---|:---|
+| **Grafis** | Seni digital, UI/UX, dan ilustrasi |
+| **Video** | Film pendek, motion, dan gambar bergerak lain |
+| **Tulisan** | Cerita, artikel, dan jurnalisme |
+| **Coding** | Aplikasi, web, dan eksperimen kode |
+| **Meme** | Ya, meme juga karya |
 
-**Platform Komunitas Kreatif Generasi Berikutnya**
+Semua dibuat di **Creation Studio**, editor di browser buat gambar, tulisan, kode, video, dan slide.
 
-*Merangkai Imajinasi, Menghidupkan Karya.*
+## Jalankan di laptopmu
 
-<br/>
+Butuh Node.js 20 ke atas dan proyek [Supabase](https://supabase.com).
 
-[Lihat Demo](https://ourcreativity.vercel.app) · [Laporkan Bug](https://github.com/ardelyo/ourcreativity/issues) · [Ajukan Fitur](https://github.com/ardelyo/ourcreativity/issues)
-
----
-
-</div>
-
-<br/>
-
-## 🌐 English Quick Start
-
-**OurCreativity** is a creative community platform built with React 19, TypeScript, and Tailwind CSS. It showcases creative works across five divisions: Graphics, Coding, Video, Writing, and Memes.
-
-### Quick Setup
 ```bash
-git clone https://github.com/ardelyo/ourcreativity.git
+git clone https://github.com/Ardelyo/ourcreativity.git
 cd ourcreativity
 npm install
-cp .env.example .env  # Add your Supabase credentials
-npm run dev
+cp .env.example .env    # isi dengan kredensial Supabase-mu
+npm run dev             # http://localhost:3000
 ```
 
-📖 **For detailed setup instructions, see [docs/SETUP.md](docs/SETUP.md)** (available in Indonesian with key technical details)
+Biarkan `VITE_MAINTENANCE=0` di `.env` supaya yang terbuka situs penuhnya, bukan halaman pemeliharaan. Langkah lengkap sampai databasenya ada di [Panduan Setup](docs/SETUP.md).
 
----
+| Perintah | Gunanya |
+|:---|:---|
+| `npm run dev` | Jalankan di laptop |
+| `npm run build` | Bangun versi produksi |
+| `npm run preview` | Lihat hasil build |
+| `npm run lint` | Cek gaya kode |
+| `npm run test` | Jalankan tes |
 
-<br/>
+Dibangun dengan React 19, TypeScript, Vite 6, Tailwind CSS 3, Framer Motion, dan Supabase.
 
-## 📋 Daftar Isi
+<details>
+<summary><b>Isi repo</b></summary>
+<br>
 
-- [English Quick Start](#-english-quick-start)
-- [Tentang Proyek](#-tentang-proyek)
-- [Fitur Utama](#-fitur-utama)
-- [Tech Stack](#-tech-stack)
-- [Memulai](#-memulai)
-- [Struktur Proyek](#-struktur-proyek)
-- [Dokumentasi](#-dokumentasi)
-- [Kontribusi](#-kontribusi)
-- [Governance](#-governance)
-- [Tim Pengembang](#-tim-pengembang)
-- [Lisensi](#-lisensi)
-
-<br/>
-
-## 🌟 Tentang Proyek
-
-**OurCreativity** adalah platform ekosistem digital yang dirancang untuk menjadi wadah utama bagi para kreator dari berbagai disiplin ilmu. Dibangun dengan filosofi **"Luminous Design"**, platform ini menawarkan pengalaman visual yang mendalam, elegan, dan futuristik.
-
-Versi 5.0 (**Revolution Edition**) menandai transformasi total dari antarmuka pengguna, menghadirkan:
-
-- ✅ Interaksi yang cair dan responsif
-- ✅ Performa tinggi dengan optimisasi modern
-- ✅ Struktur navigasi berbasis *Bento Grid* yang intuitif
-- ✅ Nuansa atmosferik dan pencahayaan dinamis
-- 🆕 **Master Update v5.0** — [Lihat Detail Perubahan Besar](docs/MASTER_UPDATE_V5.md)
-- 🆕 **BrowserRouter** dengan URL yang persisten dan shareable
-- 🆕 **Error Boundary** untuk penanganan error yang user-friendly
-- 🆕 **Fetch Error States** dengan retry functionality
-
-<br/>
-
-## ✨ Fitur Utama
-
-### 🎨 Desain Luminous
-Antarmuka yang hidup dengan kedalaman visual, efek glassmorphism, dan pencahayaan ambien yang bereaksi terhadap interaksi pengguna.
-
-### 🧩 Lima Divisi Kreativitas
-
-| Divisi | Deskripsi |
-|--------|-----------|
-| **🖼️ Grafis** | Galeri visual untuk seni digital, UI/UX, dan ilustrasi |
-| **💻 Coding** | Showcase untuk rekayasa perangkat lunak dan eksperimen kode |
-| **🎬 Video** | Teater sinematik untuk karya gambar bergerak |
-| **✍️ Menulis** | Ruang editorial untuk literatur dan jurnalisme |
-| **😂 Meme** | Pusat budaya internet yang dinamis dan penuh humor |
-
-### 📱 Pengalaman Pengguna Premium
-- **Animasi Fluid** — Transisi halaman menggunakan Framer Motion
-- **Creation Studio v2** — Editor multi-fungsi (Slide, Code, Text, Video)
-- **Dynamic Island** — Navigasi adaptif dan cair
-- **Responsif Total** — Optimal di desktop, tablet, dan mobile
-
-<br/>
-
-## 🛠️ Tech Stack
-
-Proyek ini dibangun di atas fondasi teknologi web modern:
-
-| Kategori | Teknologi |
-|----------|-----------|
-| **Framework** | React v19 |
-| **Bahasa** | TypeScript v5.8 |
-| **Build Tool** | Vite v6 |
-| **Styling** | Tailwind CSS v3 (File-based Config) |
-| **Animasi** | Framer Motion |
-| **Routing** | React Router DOM (BrowserRouter) |
-| **Database** | Supabase |
-| **Ikon** | Lucide React |
-| **Error Handling** | React Error Boundary |
-
-<br/>
-
-## 🚀 Memulai
-
-### Prasyarat
-
-Pastikan Anda telah menginstal:
-- **Node.js** v20 atau lebih baru
-- **npm** atau **yarn**
-
-### Instalasi
-
-1. **Clone repositori**
-   ```bash
-   git clone https://github.com/ardelyo/ourcreativity.git
-   ```
-
-2. **Masuk ke direktori proyek**
-   ```bash
-   cd ourcreativity
-   ```
-
-3. **Instal dependensi**
-   ```bash
-   npm install
-   # atau
-   yarn install
-   ```
-
-4. **Jalankan server pengembangan**
-   ```bash
-   npm run dev
-   # atau
-   yarn dev
-   ```
-
-5. **Konfigurasi Environment**
-   ```bash
-   cp .env.example .env
-   # Edit .env dengan kredensial Supabase kamu
-   ```
-
-6. **Buka di browser**
-   ```
-   http://localhost:5173
-   ```
-
-> 📖 Untuk panduan setup lengkap termasuk Supabase, lihat [Panduan Setup](docs/SETUP.md)
-
-### Perintah Tersedia
-
-| Perintah | Deskripsi |
-|----------|-----------|
-| `npm run dev` | Menjalankan server pengembangan |
-| `npm run build` | Build untuk produksi |
-| `npm run preview` | Preview build produksi |
-
-<br/>
-
-## 📂 Struktur Proyek
-
-```
-ourcreativity/
-│
-├── 📁 components/        # Komponen UI Reusable
-│   ├── BentoGrid/
-│   ├── Navbar/
-│   ├── CreationStudio/
-│   └── ...
-│
-├── 📁 pages/             # Halaman Aplikasi
-│   ├── Home.tsx
-│   ├── Karya.tsx
-│   ├── Tim.tsx
-│   └── ...
-│
-├── 📁 lib/               # Utilities & Helpers
-│   └── supabase.ts       # Supabase client
-│
-├── 📁 docs/              # Dokumentasi (Bahasa Indonesia)
-│   ├── versions/         # Arsip Riwayat Versi
-│   ├── ARSITEKTUR.md
-│   ├── KOMPONEN.md
-│   └── ...
-│
-├── 📄 App.tsx            # Komponen Root & Routing
-├── 📄 index.css          # Global Styles
-├── 📄 tailwind.config.ts # Konfigurasi Tailwind
-├── 📄 vite.config.ts     # Konfigurasi Vite
-└── 📄 README.md
+```text
+components/    komponen, termasuk CreationStudio dan BentoGrid
+pages/         halaman: Home, Karya, Tim, Profile, Admin, dan lainnya
+lib/           koneksi Supabase dan alat bantu
+maintenance/   halaman pemeliharaan sampai 2027
+supabase/      konfigurasi dan fungsi database
+docs/          dokumentasi
 ```
 
-<br/>
+</details>
 
-## 📚 Dokumentasi
+<details>
+<summary><b>Semua dokumentasi</b></summary>
+<br>
 
-Dokumentasi teknis lengkap tersedia dalam **Bahasa Indonesia**:
+| Dokumen | Isinya |
+|:---|:---|
+| [Panduan Setup](docs/SETUP.md) | Mulai dari sini |
+| [Database](docs/DATABASE.md) | Skema dan query Supabase |
+| [Arsitektur](docs/ARSITEKTUR.md) | Struktur kode dan keputusan teknis |
+| [Routing](docs/ROUTING.md) | Cara halaman dihubungkan |
+| [Komponen](docs/KOMPONEN.md) | Panduan memakai komponen |
+| [Halaman](docs/HALAMAN.md) | Detail tiap halaman |
+| [Deployment](docs/PANDUAN_DEPLOYMENT.md) | Cara menerbitkan |
+| [Kontribusi](docs/KONTRIBUSI.md) | Standar kode dan alur kerja |
+| [Catatan Pengembang](docs/CATATAN_PENGEMBANG.md) | Catatan teknis dan TODO |
+| [Master Update v5.0](docs/MASTER_UPDATE_V5.md) | Yang berubah di v5 |
+| [Riwayat Versi](docs/versions/RIWAYAT_VERSI_LENGKAP.md) | Perjalanan dari awal |
 
-| Dokumen | Deskripsi |
-|---------|-----------|
-| 🚀 [Panduan Setup](docs/SETUP.md) | **MULAI DARI SINI** - Install & konfigurasi |
-| ✨ [**Master Update v5.0**](docs/MASTER_UPDATE_V5.md) | **BARU!** - Ringkasan fitur revolusioner v5.0 |
-| 🗄️ [Database](docs/DATABASE.md) | Schema & query Supabase |
-| 🏗️ [Arsitektur Sistem](docs/ARSITEKTUR.md) | Struktur kode dan keputusan teknis |
-| 🛣️ [**Routing**](docs/ROUTING.md) | **BARU!** - Panduan lengkap sistem routing |
-| 🧩 [Komponen UI](docs/KOMPONEN.md) | Panduan penggunaan komponen |
-| 📄 [Halaman](docs/HALAMAN.md) | Detail implementasi setiap halaman |
-| 🚀 [Deployment](docs/PANDUAN_DEPLOYMENT.md) | Panduan peluncuran ke produksi |
-| 🤝 [Kontribusi](docs/KONTRIBUSI.md) | Standar kode dan alur kerja |
-| 📝 [Catatan Pengembang](docs/CATATAN_PENGEMBANG.md) | Catatan teknis dan TODO |
-| 📜 [Riwayat Versi](docs/versions/RIWAYAT_VERSI_LENGKAP.md) | Sejarah evolusi proyek |
+</details>
 
-<br/>
+## Ikut bikin
 
-## 🤝 Kontribusi
+1. Fork repo ini, lalu bikin branch: `git checkout -b fitur/nama-fitur`.
+2. Kerjakan, commit, dan push.
+3. Buka pull request. Bacaan awalnya [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-Kontribusi sangat kami hargai! Untuk berkontribusi:
+Masih bingung mau mulai dari mana? Tanya di [Discussions](https://github.com/Ardelyo/ourcreativity/discussions). Nemu bug? Buka [issue](https://github.com/Ardelyo/ourcreativity/issues). Kalau soal keamanan, ikuti [SECURITY.md](./SECURITY.md).
 
-1. Fork repositori ini
-2. Buat branch fitur (`git checkout -b fitur/FiturBaru`)
-3. Commit perubahan (`git commit -m 'Menambahkan FiturBaru'`)
-4. Push ke branch (`git push origin fitur/FiturBaru`)
-5. Buat Pull Request
+**Yang mengurus:** Ardelyo (pengembang utama dan desain) dan DoctorThink (perapian kode dan dokumentasi). Semua kontributor ada di [AUTHORS.md](./AUTHORS.md), arah ke depannya di [ROADMAP.md](./ROADMAP.md), cara mengambil keputusan di [MAINTAINERS.md](./MAINTAINERS.md), dan riwayat perubahan di [CHANGELOG.md](./CHANGELOG.md).
 
-> 📖 Baca [Panduan Kontribusi](docs/KONTRIBUSI.md) dan [CONTRIBUTING.md](./CONTRIBUTING.md) untuk informasi lebih detail.
+## Boleh dipakai?
 
-<br/>
+**Kodenya boleh**, buat belajar, diubah, sampai komersial. Lisensinya [MIT](LICENSE). **Nama dan logonya jangan**, supaya orang nggak bingung mana OurCreativity yang asli. Contohnya ada di [BRAND_USAGE.md](./BRAND_USAGE.md).
 
-## 🏛️ Governance
+## In English
 
-OurCreativity is governed transparently with clear ownership and decision-making processes.
+**OurCreativity is a community platform for young Indonesian creators**, with five divisions: graphics, video, writing, coding and memes. Members build a piece in the in-browser Creation Studio, publish it to the gallery, and get likes and comments. The public site is closed for maintenance and reopens in 2027. The code runs locally with the commands above, and [docs/SETUP.md](docs/SETUP.md) covers the Supabase setup.
 
-### Key Governance Documents
+<p align="center"><a href="https://github.com/Ardelyo"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/lukis/penutup-diam.webp"><img align="top" width="100%" src="docs/lukis/penutup.webp" alt="masih ada lagi. Repo Ardellio lainnya ada di bawah."></picture></a></p>
 
-| Document | Purpose |
-|----------|---------|
-| **[MAINTAINERS.md](./MAINTAINERS.md)** | Project leadership, responsibilities, and decision framework |
-| **[ROADMAP.md](./ROADMAP.md)** | Future direction and planned features |
-| **[CHANGELOG.md](./CHANGELOG.md)** | Release history and what changed |
-| **[CONTRIBUTING.md](./CONTRIBUTING.md)** | How to contribute to the project |
-| **[AUTHORS.md](./AUTHORS.md)** | All contributors and their roles |
+- [**Trido**](https://github.com/Ardelyo/trido): teach out loud. Papan tulis AI yang jalan pakai suara.
+- [**Hidro**](https://github.com/Ardelyo/hidro-web): ngomong aja. Asisten suara buat laptop Windows.
+- [**KursorIn**](https://github.com/Ardelyo/kursorin2): mouse pensiun. Kursor yang jalan pakai kepala, mata, dan tangan.
+- [**repomd**](https://github.com/Ardelyo/repomd): satu repo, satu file. Seisi repo jadi satu Markdown.
+- [**Halio**](https://github.com/Ardelyo/halio): eh, cek dulu. Teman cek pesan buat keluarga.
 
-### Escalation & Support
-
-- **Questions?** [GitHub Discussions](https://github.com/ardelyo/ourcreativity/discussions)
-- **Bug Reports?** [GitHub Issues](https://github.com/ardelyo/ourcreativity/issues)
-- **Security Issues?** See [SECURITY.md](./SECURITY.md)
-
-<br/>
-
-## 👥 Tim Pengembang
-
-<table>
-  <tr>
-    <td align="center">
-      <strong>Ardelyo</strong><br/>
-      <sub>Lead Developer & Designer</sub>
-    </td>
-    <td align="center">
-      <strong>DoctorThink</strong><br/>
-      <sub>Code Refactoring & Documentation</sub>
-    </td>
-  </tr>
-</table>
-
-<br/>
-
-## ⚠️ Penggunaan Brand & Lisensi
-
-### 📝 Penting Dibaca!
-
-**OurCreativity adalah proyek open source untuk edukasi**, dengan aturan sederhana:
-
-✅ **Kode: Bebas dipakai** (MIT License)
-- Gratis untuk belajar, modifikasi, dan pakai di project sendiri
-- Boleh untuk komersial
-- Boleh fork dan distribute
-
-⚠️ **Brand: Dilindungi**
-- **JANGAN pakai** nama "OurCreativity" untuk website/project kamu
-- **JANGAN copy** logo dan identitas visual kami
-- Tujuan: Menghindari kebingungan di komunitas
-
-> 📖 **Baca detail lengkap:** [BRAND_USAGE.md](./BRAND_USAGE.md) (Bahasa Indonesia, mudah dipahami!)
-
-<br/>
-
-## 📄 Lisensi
-
-
-```
-Hak Cipta © 2025 OurCreativity
-
-Proyek ini dilisensikan di bawah Lisensi MIT.
-Lihat file LICENSE untuk informasi lebih lanjut.
-```
-
-<br/>
-
----
-
-<div align="center">
-
-**Dibuat dengan ❤️ dan ☕ oleh Tim OurCreativity Edisi Coding**
-
-*"Merangkai Imajinasi Kita."*
-
-<br/>
-
-[![GitHub Stars](https://img.shields.io/github/stars/ardelyo/ourcreativity?style=social)](https://github.com/ardelyo/ourcreativity)
-
-</div>
+<sub>Gambarnya dilukis pakai kode Python, dibantu AI. Foto arsip: rumput oleh Alfred Stieglitz, Art Institute of Chicago.</sub>

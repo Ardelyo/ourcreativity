@@ -105,7 +105,6 @@ Masih bingung mau mulai dari mana? Tanya di [Discussions](https://github.com/Ard
 <p align="center"><a href="https://github.com/Ardelyo"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/lukis/penutup-diam.webp"><img align="top" width="100%" src="docs/lukis/penutup.webp" alt="masih ada lagi. Repo Ardellio lainnya ada di bawah."></picture></a></p>
 
 - [**Trido**](https://github.com/Ardelyo/trido): teach out loud. Papan tulis AI yang jalan pakai suara.
-- [**Hidro**](https://github.com/Ardelyo/hidro-web): ngomong aja. Asisten suara buat laptop Windows.
 - [**KursorIn**](https://github.com/Ardelyo/kursorin2): mouse pensiun. Kursor yang jalan pakai kepala, mata, dan tangan.
 - [**repomd**](https://github.com/Ardelyo/repomd): satu repo, satu file. Seisi repo jadi satu Markdown.
 - [**Halio**](https://github.com/Ardelyo/halio): eh, cek dulu. Teman cek pesan buat keluarga.
